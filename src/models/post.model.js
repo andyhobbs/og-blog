@@ -1,6 +1,10 @@
 // Доступ до таблиці posts. Лише SQL і перетворення рядків БД в об'єкти, без бізнес-логіки.
 import { db } from '../config/database.js';
 
+// Кількість коментарів рахується з таблиці comments, а не зберігається в posts
+const SELECT_POST =
+  'SELECT posts.*, (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count FROM posts';
+
 const toPost = (row) =>
   row && {
     id: row.id,
@@ -10,7 +14,7 @@ const toPost = (row) =>
     author: row.author,
     cover: row.cover,
     tags: JSON.parse(row.tags),
-    comments: row.comments,
+    comments: row.comment_count,
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
   };
@@ -33,12 +37,12 @@ export function findMany({ q, tag, limit, offset }) {
   const { sql, params } = buildFilter({ q, tag });
   const total = db.prepare(`SELECT COUNT(*) AS n FROM posts ${sql}`).get(params).n;
   const rows = db
-    .prepare(`SELECT * FROM posts ${sql} ORDER BY published_at DESC, id DESC LIMIT @limit OFFSET @offset`)
+    .prepare(`${SELECT_POST} ${sql} ORDER BY published_at DESC, id DESC LIMIT @limit OFFSET @offset`)
     .all({ ...params, limit, offset });
   return { rows: rows.map(toPost), total };
 }
 
-export const findById = (id) => toPost(db.prepare('SELECT * FROM posts WHERE id = ?').get(id));
+export const findById = (id) => toPost(db.prepare(`${SELECT_POST} WHERE posts.id = ?`).get(id));
 
 export const count = () => db.prepare('SELECT COUNT(*) AS n FROM posts').get().n;
 
@@ -56,11 +60,21 @@ export function insert({ title, excerpt, body, author, cover, tags }) {
 // Масова вставка з явними id і датами (демо-дані, імпорт)
 export const insertMany = db.transaction((posts) => {
   const stmt = db.prepare(
-    `INSERT INTO posts (id, title, excerpt, body, author, cover, tags, comments, published_at, updated_at)
-     VALUES (@id, @title, @excerpt, @body, @author, @cover, @tags, @comments, @publishedAt, @updatedAt)`,
+    `INSERT INTO posts (id, title, excerpt, body, author, cover, tags, published_at, updated_at)
+     VALUES (@id, @title, @excerpt, @body, @author, @cover, @tags, @publishedAt, @updatedAt)`,
   );
   for (const p of posts) {
-    stmt.run({ cover: '', comments: 0, excerpt: '', body: '', author: '', ...p, tags: JSON.stringify(p.tags || []) });
+    stmt.run({
+      id: p.id,
+      title: p.title,
+      excerpt: p.excerpt ?? '',
+      body: p.body ?? '',
+      author: p.author ?? '',
+      cover: p.cover ?? '',
+      tags: JSON.stringify(p.tags || []),
+      publishedAt: p.publishedAt,
+      updatedAt: p.updatedAt ?? p.publishedAt,
+    });
   }
 });
 

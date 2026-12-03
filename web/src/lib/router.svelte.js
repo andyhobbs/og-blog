@@ -32,6 +32,8 @@ document.addEventListener('click', (e) => {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin || /^\/(api|og|uploads|covers)\//.test(url.pathname)) return;
+  // якір на поточній сторінці (#comments-title) — звичайна прокрутка браузера
+  if (url.hash && url.pathname === location.pathname && url.search === location.search) return;
   e.preventDefault();
   navigate(url.pathname + url.search);
 });

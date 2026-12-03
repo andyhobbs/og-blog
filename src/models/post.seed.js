@@ -43,7 +43,6 @@ export function seedPosts() {
       body,
       author: authors[(id * 3) % authors.length],
       tags: [topic, ['DevOps', 'Backend', 'Frontend', 'Туторіал'][id % 4]],
-      comments: (id * 37) % 90,
       publishedAt: new Date(start + id * 2 * 86400e3).toISOString(),
       updatedAt: new Date(start + id * 2 * 86400e3).toISOString(),
     });

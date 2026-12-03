@@ -1,8 +1,9 @@
+import { Resvg } from '@resvg/resvg-js';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { imageSize } from '../../src/utils/image.js';
-import { validPost } from '../helpers/fixtures.js';
+import { pngHeader, validPost } from '../helpers/fixtures.js';
 
 const app = createApp();
 const binary = (res, cb) => {
@@ -23,6 +24,40 @@ describe('GET /og/posts/:id.png', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('image/png');
     expect(res.headers['cache-control']).toContain('max-age');
+    expect(imageSize(res.body)).toEqual({ width: 1200, height: 630 });
+  });
+
+  it('вбудовує завантажену обкладинку поста', async () => {
+    const realPng = new Resvg(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#f00"/></svg>',
+    )
+      .render()
+      .asPng();
+    const { url } = (await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(realPng)).body.data;
+    const id = (
+      await request(app)
+        .post('/api/posts')
+        .send(validPost({ cover: url }))
+    ).body.data.post.id;
+
+    const res = await request(app).get(`/og/posts/${id}.png`).buffer(true).parse(binary);
+
+    expect(res.status).toBe(200);
+    expect(imageSize(res.body)).toEqual({ width: 1200, height: 630 });
+  });
+
+  it("пошкоджений файл обкладинки не ламає прев'ю (береться загальна)", async () => {
+    const { url } = (await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(pngHeader())).body
+      .data;
+    const id = (
+      await request(app)
+        .post('/api/posts')
+        .send(validPost({ cover: url }))
+    ).body.data.post.id;
+
+    const res = await request(app).get(`/og/posts/${id}.png`).buffer(true).parse(binary);
+
+    expect(res.status).toBe(200);
     expect(imageSize(res.body)).toEqual({ width: 1200, height: 630 });
   });
 

@@ -1,8 +1,9 @@
 <script>
-  import { api, formatDate, readingTime, setTitle } from '../lib/api.js';
+  import { api, formatDate, plural, readingTime, setTitle } from '../lib/api.js';
   import { navigate } from '../lib/router.svelte.js';
   import { ui } from '../lib/ui.js';
   import Spinner from '../components/Spinner.svelte';
+  import Comments from '../components/comments/Comments.svelte';
   import NotFound from './NotFound.svelte';
 
   let { id } = $props();
@@ -80,7 +81,11 @@
         <span class="font-medium text-heading">{post.author || 'Без автора'}</span>
         <span>·</span><span>{formatDate(post.publishedAt)}</span>
         <span>·</span><span>{readingTime(post.body)} хв читання</span>
-        <span>·</span><span>{post.comments} коментарів</span>
+        <span>·</span>
+        <a href="#comments-title" class="hover:text-fg-brand">
+          {post.comments}
+          {plural(post.comments, ['коментар', 'коментарі', 'коментарів'])}
+        </a>
       </div>
       <div class="flex gap-2">
         <button type="button" onclick={copy} class="{ui.btnSecondary} !px-3 !py-2" title="Скопіювати посилання">
@@ -123,6 +128,8 @@
     <div class="space-y-5 text-lg leading-relaxed text-body">
       {#each paragraphs as p, i (i)}<p>{p}</p>{/each}
     </div>
+
+    <Comments postId={post.id} onCountChange={(n) => (post.comments = n)} />
   </article>
 {/if}
 

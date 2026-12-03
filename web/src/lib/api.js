@@ -38,6 +38,8 @@ export const api = {
     fetch('/api/uploads', { method: 'POST', headers: { 'Content-Type': file.type || 'image/*' }, body: file })
       .then(parse)
       .then((d) => d.url),
+  comments: (postId) => request('GET', `/api/posts/${postId}/comments`),
+  createComment: (postId, data) => request('POST', `/api/posts/${postId}/comments`, data).then((d) => d.comment),
   preview: (url) => request('GET', `/api/preview?url=${encodeURIComponent(url)}`).then((d) => d.report),
 };
 
@@ -52,3 +54,29 @@ export const SITE_NAME = document.querySelector('meta[property="og:site_name"]')
 export const setTitle = (t) => {
   document.title = t ? `${t} — ${SITE_NAME}` : SITE_NAME;
 };
+
+/** Українська множина: plural(3, ['коментар', 'коментарі', 'коментарів']) -> 'коментарі' */
+export function plural(n, [one, few, many]) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+const relative = new Intl.RelativeTimeFormat('uk', { numeric: 'auto' });
+
+/** «щойно», «5 хвилин тому», «вчора»; старші за тиждень — звичайна дата */
+export function timeAgo(iso) {
+  const sec = Math.round((Date.parse(iso) - Date.now()) / 1000);
+  if (sec > -45) return 'щойно';
+  for (const [unit, size] of [
+    ['minute', 60],
+    ['hour', 3600],
+    ['day', 86400],
+  ]) {
+    const next = unit === 'minute' ? 3600 : unit === 'hour' ? 86400 : 7 * 86400;
+    if (-sec < next) return relative.format(Math.round(sec / size), unit);
+  }
+  return formatDate(iso);
+}

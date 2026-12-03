@@ -1,0 +1,13 @@
+# Режим розробки: код монтується з диска, фронтенд перезбирається, сервер перезапускається при змінах.
+#   docker compose -f compose.dev.yml up
+services:
+  dev:
+    image: node:22-slim
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      DATA_DIR: /app/data
+      HOME: /tmp
+    volumes: [".:/app"]
+    ports: ["8000:8000"]
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"

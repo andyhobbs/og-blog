@@ -1,0 +1,29 @@
+// Мінімальний роутер на History API: справжні шляхи (/posts/100), а не #/posts/100,
+// бо саме за шляхом сервер підставляє OG-теги для ботів.
+export const route = $state({ path: location.pathname, search: location.search });
+
+function sync() {
+  route.path = location.pathname;
+  route.search = location.search;
+}
+
+export function navigate(to, { replace = false } = {}) {
+  history[replace ? 'replaceState' : 'pushState']({}, '', to);
+  sync();
+  if (!replace) window.scrollTo(0, 0);
+}
+
+export const query = (name) => new URLSearchParams(route.search).get(name) ?? '';
+
+addEventListener('popstate', sync);
+
+// Перехоплюємо кліки по внутрішніх посиланнях
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || a.target || a.hasAttribute('download') || e.defaultPrevented) return;
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || /^\/(api|og|uploads|covers)\//.test(url.pathname)) return;
+  e.preventDefault();
+  navigate(url.pathname + url.search);
+});

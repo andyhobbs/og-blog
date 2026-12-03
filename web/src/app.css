@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "flowbite/src/themes/default";
+@plugin "flowbite/plugin";
+@source "../../node_modules/flowbite";
+
+/* темна тема вмикається класом .dark на <html> (так само працюють токени Flowbite) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- анімація зміни теми ---- */
+/* View Transitions: прибираємо стандартний cross-fade, коло малює JS (App.svelte) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Запасний варіант для браузерів без View Transitions: плавна зміна кольорів */
+.theme-fade,
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease !important;
+}
+
+/* Іконка сонця/місяця з'являється з поворотом */
+.theme-icon {
+  animation: theme-icon-in 0.5s cubic-bezier(.34, 1.56, .64, 1);
+}
+@keyframes theme-icon-in {
+  from { transform: rotate(-120deg) scale(0.4); opacity: 0; }
+  to   { transform: rotate(0) scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon { animation: none; }
+}

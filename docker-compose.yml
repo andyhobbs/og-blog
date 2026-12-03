@@ -1,14 +1,14 @@
 services:
   app:
     build: .
-    ports: ["8000:8000"]
+    ports: ['8000:8000']
     environment:
       SITE_NAME: ${SITE_NAME:-Dev Notes}
       # Публічна адреса сайту. Якщо порожня, береться з заголовків запиту.
       BASE_URL: ${BASE_URL:-}
       # Інструмент /preview ходить за довільними URL: на публічному сервері вимкніть (false)
       ENABLE_PREVIEW: ${ENABLE_PREVIEW:-true}
-    volumes: ["data:/data"]   # SQLite-база: /data/app.db
+    volumes: ['data:/data'] # SQLite-база: /data/app.db
     restart: unless-stopped
 
 volumes:

@@ -1,5 +1,18 @@
 // Демо-дані для першого запуску: 120 постів.
-const topics = ['Docker', 'Node.js', 'PostgreSQL', 'Kubernetes', 'TypeScript', 'React', 'Redis', 'Nginx', 'GraphQL', 'Linux', 'Git', 'WebSocket'];
+const topics = [
+  'Docker',
+  'Node.js',
+  'PostgreSQL',
+  'Kubernetes',
+  'TypeScript',
+  'React',
+  'Redis',
+  'Nginx',
+  'GraphQL',
+  'Linux',
+  'Git',
+  'WebSocket',
+];
 const patterns = [
   (t) => `Як ми перевели продакшн на ${t} і не пошкодували`,
   (t) => `${t}: 10 порад, які я хотів би знати раніше`,

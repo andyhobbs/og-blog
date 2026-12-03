@@ -1,0 +1,38 @@
+// Точка входу: заповнює базу при першому запуску, стартує HTTP-сервер і коректно зупиняється.
+import { createApp } from './src/app.js';
+import { closeDatabase } from './src/config/database.js';
+import { env } from './src/config/env.js';
+import { seedDatabase } from './src/services/seed.service.js';
+
+const seeded = seedDatabase();
+if (seeded.count) console.log(`База заповнена: ${seeded.count} постів (${seeded.source})`);
+
+const server = createApp().listen(env.PORT, () => {
+  console.log(`${env.SITE_NAME} on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+});
+
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal}: зупиняю сервер…`);
+  // Через 10 с завершуємо примусово, якщо якісь з'єднання не закрилися
+  const force = setTimeout(() => {
+    console.error('Примусове завершення');
+    process.exit(1);
+  }, 10_000);
+  force.unref();
+
+  server.close((err) => {
+    closeDatabase();
+    if (err) {
+      console.error(err);
+      process.exit(1);
+    }
+    process.exit(0);
+  });
+  server.closeIdleConnections?.();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

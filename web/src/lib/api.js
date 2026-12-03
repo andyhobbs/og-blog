@@ -1,37 +1,44 @@
+// Відповіді API: { status: 'success', data } або { status: 'error', message, code, details? }
 export class ApiError extends Error {
-  constructor(message, status, errors) {
+  constructor(message, status, code, details) {
     super(message);
     this.status = status;
-    this.errors = errors;
+    this.code = code;
+    this.errors = details; // помилки полів форми
   }
 }
 
-async function request(method, url, body) {
-  const res = await fetch(url, {
+async function parse(res) {
+  const json = await res.json().catch(() => null);
+  if (!res.ok || json?.status !== 'success') {
+    const fallback = res.status === 413 ? 'Файл завеликий' : `HTTP ${res.status}`;
+    throw new ApiError(json?.message || fallback, res.status, json?.code, json?.details);
+  }
+  return json.data;
+}
+
+const request = (method, url, body) =>
+  fetch(url, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.error || `HTTP ${res.status}`, res.status, data.errors);
-  return data;
-}
+  }).then(parse);
 
 export const api = {
-  stats: () => request('GET', '/api/stats'),
-  posts: (params = {}) => request('GET', `/api/posts?${new URLSearchParams(params)}`),
-  post: (id) => request('GET', `/api/posts/${id}`),
-  createPost: (data) => request('POST', '/api/posts', data),
-  updatePost: (id, data) => request('PUT', `/api/posts/${id}`, data),
-  deletePost: (id) => request('DELETE', `/api/posts/${id}`),
-  async uploadCover(file) {
-    const res = await fetch('/api/uploads', { method: 'POST', headers: { 'Content-Type': file.type || 'image/*' }, body: file });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(data.error || (res.status === 413 ? 'Файл більший за 5 МБ' : `HTTP ${res.status}`), res.status);
-    return data.url;
+  stats: () => request('GET', '/api/stats').then((d) => d.stats),
+  async posts(params = {}) {
+    const { posts, pagination } = await request('GET', `/api/posts?${new URLSearchParams(params)}`);
+    return { items: posts, ...pagination };
   },
-  preview: (url) => request('GET', `/api/preview?url=${encodeURIComponent(url)}`),
+  post: (id) => request('GET', `/api/posts/${id}`).then((d) => d.post),
+  createPost: (data) => request('POST', '/api/posts', data).then((d) => d.post),
+  updatePost: (id, data) => request('PUT', `/api/posts/${id}`, data).then((d) => d.post),
+  deletePost: (id) => request('DELETE', `/api/posts/${id}`),
+  uploadCover: (file) =>
+    fetch('/api/uploads', { method: 'POST', headers: { 'Content-Type': file.type || 'image/*' }, body: file })
+      .then(parse)
+      .then((d) => d.url),
+  preview: (url) => request('GET', `/api/preview?url=${encodeURIComponent(url)}`).then((d) => d.report),
 };
 
 export const formatDate = (iso) =>

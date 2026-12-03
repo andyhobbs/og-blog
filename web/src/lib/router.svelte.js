@@ -8,11 +8,19 @@ function sync() {
 }
 
 export function navigate(to, { replace = false } = {}) {
-  history[replace ? 'replaceState' : 'pushState']({}, '', to);
+  // idx — скільки внутрішніх переходів у цій вкладці; потрібен, щоб знати, чи є куди повертатися
+  const idx = (history.state?.idx ?? 0) + (replace ? 0 : 1);
+  history[replace ? 'replaceState' : 'pushState']({ idx }, '', to);
   sync();
   if (!replace) window.scrollTo(0, 0);
 }
 
+/** Чи є попередня сторінка цього сайту в історії вкладки */
+export const canGoBack = () =>
+  (history.state?.idx ?? 0) > 0 || (history.length > 1 && document.referrer.startsWith(location.origin));
+
+// лише читання: реактивність дає route.search, а не сам URLSearchParams
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
 export const query = (name) => new URLSearchParams(route.search).get(name) ?? '';
 
 addEventListener('popstate', sync);

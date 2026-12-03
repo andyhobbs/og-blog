@@ -1,27 +1,52 @@
 {
   "name": "og-preview",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Блог з динамічними OG-прев'ю для кожної сторінки: Express + SQLite + Svelte + Flowbite",
   "scripts": {
+    "dev": "vite build --watch & nodemon",
     "build": "vite build",
-    "start": "node server/server.js",
-    "dev": "vite build --watch & node --watch-path=server server/server.js"
+    "start": "node server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write . && eslint --fix ."
   },
-  "engines": { "node": ">=22" },
+  "nodemonConfig": {
+    "watch": [
+      "src",
+      "server.js"
+    ],
+    "ext": "js,json",
+    "exec": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",
     "better-sqlite3": "13.2.0",
     "express": "5.3.0",
-    "satori": "0.64.3"
+    "satori": "0.64.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/vite": "4.3.5",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-svelte": "3.24.1",
     "flowbite": "4.0.2",
+    "globals": "17.15.0",
+    "nodemon": "3.1.14",
+    "prettier": "3.10.2",
+    "prettier-plugin-svelte": "4.2.0",
+    "supertest": "7.3.2",
     "svelte": "5.60.0",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.1"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   }
 }

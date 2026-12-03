@@ -1,46 +1,78 @@
 # Project Overview
-A RESTful API built with Node.js and Express.
+
+A RESTful API built with Node.js and Express, plus a Svelte SPA it serves. The core feature: every page
+(`/posts/:id`, home) gets its own generated Open Graph image, so links shared in Telegram, Facebook, X, Slack etc.
+show a rich preview. OG images are for bots only; the website itself shows regular post covers.
 
 ## Tech Stack
-- **Runtime**: Node.js (v20+)
-- **Framework**: Express.js
-- **Language**: JavaScript (ES Modules) / TypeScript *(adjust as needed)*
-- **Validation**: Zod / Joi
-- **Testing**: Vitest / Jest + Supertest
+
+- **Runtime**: Node.js (v22+)
+- **Framework**: Express.js 5
+- **Language**: JavaScript (ES Modules)
+- **Database**: SQLite (better-sqlite3)
+- **Validation**: Zod
+- **Testing**: Vitest + Supertest
+- **OG images**: satori (layout → SVG) + resvg (SVG → PNG)
+- **Frontend**: Svelte 5 + Tailwind CSS 4 + Flowbite 4, built with Vite (`web/` → `dist/`)
 
 ## Common Commands
-- `npm run dev` — Start development server with hot-reload (`nodemon` or `tsx watch`)
+
+- `npm run dev` — Start development server with hot-reload (`nodemon` + `vite build --watch`)
 - `npm start` — Start production server
 - `npm test` — Run unit and integration test suites
-- `npm run lint` — Run ESLint and Prettier checks
+- `npm run lint` — Run ESLint and Prettier checks (`npm run format` fixes them)
+- `npm run build` — Build the frontend into `dist/`
+
+Node.js is not required on the host — everything runs in Docker:
+
+- `docker compose up -d --build` — production image on http://localhost:8000
+- `docker compose -f compose.dev.yml up` — dev mode (source mounted from disk)
+- `docker compose -f compose.dev.yml run --rm dev npm test` — tests / lint in the dev container
+- `docker build --target test .` — lint + tests as a Docker build stage (CI)
 
 ## Project Structure
+
 ```text
 src/
-├── config/         # Environment variables, DB connections, app settings
+├── config/         # env.js (validated env vars), database.js (SQLite connection + migrations)
 ├── controllers/    # Request/response handling (no business logic)
-├── middleware/     # Auth, error handling, request validation, rate limiting
-├── models/         # Database schemas / data models
-├── routes/         # Express route definitions
-├── services/       # Core business logic and external API integrations
-├── utils/          # Reusable helper functions and custom error classes
+├── middleware/     # errorHandler.js, validate.js (Zod), rateLimit.js
+├── models/         # post.model.js (SQL), post.schema.js (Zod schemas), post.seed.js (demo data)
+├── routes/         # Express route definitions (index.js mounts /api, media, SPA pages)
+├── services/       # Business logic: posts, OG images, covers, uploads, page rendering, link preview
+├── utils/          # AppError, response helper, html/image/url/text helpers
 └── app.js          # Express app setup (middleware, routes, error handler)
-server.js           # Entry point (starts HTTP server, handles graceful shutdown)
+server.js           # Entry point (seeds empty DB, starts HTTP server, handles graceful shutdown)
+web/                # Svelte SPA (pages/, components/, lib/api.js — API client)
+tests/
+├── integration/    # supertest, one file per endpoint group, real temp SQLite DB
+├── unit/           # services/middleware/utils with mocked models and fetch
+├── fixtures/       # minimal dist/index.html for page rendering tests
+└── setup.js        # per-file temp DATA_DIR and test env vars
+fonts/              # Noto Sans (Cyrillic) used to render OG images
 ```
 
 ## Architecture & Coding Conventions
-- **Separation of Concerns**: Keep `routes/` thin. `controllers/` should only parse requests and send responses. Put all business logic in `services/`.
-- **Async Handling**: Always use `async/await`. Wrap async route handlers or rely on Express 5 native promise rejection handling so errors reach the global error middleware.
-- **Error Handling**: Throw custom `AppError` instances (with `statusCode` and `message`) in services/controllers; let the centralized error middleware in `src/middleware/errorHandler.js` format the JSON response.
-- **Validation**: Validate `req.body`, `req.query`, and `req.params` at the route level using validation middleware before hitting the controller.
+
+- **Separation of Concerns**: Keep `routes/` thin. `controllers/` should only parse requests and send responses. Put all business logic in `services/`. Only `models/` run SQL.
+- **Async Handling**: Always use `async/await`. Rely on Express 5 native promise rejection handling so errors reach the global error middleware.
+- **Error Handling**: Throw custom `AppError` instances (with `statusCode`, `message` and `code`) in services/controllers; let the centralized error middleware in `src/middleware/errorHandler.js` format the JSON response.
+- **Validation**: Validate `req.body`, `req.query`, and `req.params` at the route level using `validate()` middleware with Zod schemas before hitting the controller. Validated data is in `req.validated` (Express 5 `req.query` is read-only).
 - **Environment Variables**: Never access `process.env` directly inside services or controllers. Import validated config values from `src/config/env.js`.
+- **OG tags are server-rendered**: messenger bots don't run JavaScript, so `page.service.js` injects `og:*` tags into `dist/index.html` per path. Image URLs carry `?v=<hash of updatedAt>` so messengers refetch after edits.
 
 ## API Response Format
+
 Standardize all JSON responses:
+
 - **Success**: `{ "status": "success", "data": { ... } }`
 - **Error**: `{ "status": "error", "message": "Human-readable error", "code": "ERROR_CODE" }`
+- **Validation errors** (`422 VALIDATION_ERROR`) additionally include `"details": { "field": "message" }` for form fields.
+
+The frontend unwraps responses in one place: `web/src/lib/api.js`.
 
 ## Testing Rules
+
 - Write integration tests for every new endpoint using `supertest`.
-- Mock external third-party APIs and database calls in unit tests.
-- Ensure all tests pass (`npm test`) before finishing a task.
+- Mock external third-party APIs (`fetch`) and database calls (`models/`) in unit tests.
+- Ensure all tests pass (`npm test`) and lint is clean (`npm run lint`) before finishing a task.

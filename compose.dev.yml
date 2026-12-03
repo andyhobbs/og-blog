@@ -1,13 +1,18 @@
-# Режим розробки: код монтується з диска, фронтенд перезбирається, сервер перезапускається при змінах.
+# Режим розробки: код монтується з диска, фронтенд перезбирається (vite build --watch),
+# сервер перезапускається при змінах (nodemon).
 #   docker compose -f compose.dev.yml up
+# Тести й лінтер у тому ж оточенні:
+#   docker compose -f compose.dev.yml run --rm dev npm test
+#   docker compose -f compose.dev.yml run --rm dev npm run lint
 services:
   dev:
     image: node:22-slim
     working_dir: /app
-    user: "${UID:-1000}:${GID:-1000}"
+    user: '${UID:-1000}:${GID:-1000}'
     environment:
+      NODE_ENV: development
       DATA_DIR: /app/data
       HOME: /tmp
-    volumes: [".:/app"]
-    ports: ["8000:8000"]
+    volumes: ['.:/app']
+    ports: ['8000:8000']
     command: sh -c "npm install --no-audit --no-fund && npm run dev"

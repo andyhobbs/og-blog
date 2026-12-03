@@ -27,7 +27,14 @@
     api
       .post(id)
       .then((p) => {
-        form = { title: p.title, excerpt: p.excerpt, author: p.author, tags: p.tags.join(', '), body: p.body, cover: p.cover };
+        form = {
+          title: p.title,
+          excerpt: p.excerpt,
+          author: p.author,
+          tags: p.tags.join(', '),
+          body: p.body,
+          cover: p.cover,
+        };
         loaded = true;
       })
       .catch((e) => (e.status === 404 ? (notFound = true) : (message = e.message)));
@@ -90,13 +97,14 @@
   <nav class="mb-6 text-sm text-body" aria-label="Breadcrumb">
     <ol class="inline-flex items-center gap-2">
       <li><a href="/" class="hover:text-fg-brand">Пости</a></li>
-      {#if isEdit}<li aria-hidden="true">/</li><li><a href={`/posts/${id}`} class="hover:text-fg-brand">#{id}</a></li>{/if}
+      {#if isEdit}<li aria-hidden="true">/</li>
+        <li><a href={`/posts/${id}`} class="hover:text-fg-brand">#{id}</a></li>{/if}
       <li aria-hidden="true">/</li>
       <li class="text-heading">{isEdit ? 'Редагування' : 'Новий пост'}</li>
     </ol>
   </nav>
 
-  <div class="mx-auto max-w-3xl">
+  <div class="mx-auto w-full max-w-3xl">
     <form onsubmit={submit} class="space-y-5" novalidate>
       <h1 class="text-3xl font-bold text-heading">{isEdit ? 'Редагування поста' : 'Новий пост'}</h1>
 
@@ -115,40 +123,72 @@
             </div>
           {/if}
           {#if uploading}
-            <div class="absolute inset-0 flex items-center justify-center bg-neutral-primary/70 text-sm text-heading">Завантажую…</div>
+            <div class="absolute inset-0 flex items-center justify-center bg-neutral-primary/70 text-sm text-heading">
+              Завантажую…
+            </div>
           {/if}
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <input bind:this={fileInput} id="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange={onCoverChange} />
-          <label for="cover" class="{ui.btnSecondary} cursor-pointer !py-2">{form.cover ? 'Замінити' : 'Завантажити'} картинку</label>
+          <input
+            bind:this={fileInput}
+            id="cover"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            class="hidden"
+            onchange={onCoverChange}
+          />
+          <label for="cover" class="{ui.btnSecondary} cursor-pointer !py-2">
+            {form.cover ? 'Замінити' : 'Завантажити'} картинку
+          </label>
           {#if form.cover}
-            <button type="button" class="{ui.btnSecondary} !py-2 hover:!text-fg-danger" onclick={() => (form.cover = '')}>Прибрати</button>
+            <button
+              type="button"
+              class="{ui.btnSecondary} !py-2 hover:!text-fg-danger"
+              onclick={() => (form.cover = '')}
+            >
+              Прибрати
+            </button>
           {/if}
-          <span class="text-xs {coverError || errors.cover ? 'text-fg-danger' : 'text-body'}">{coverError || errors.cover || 'PNG, JPEG, WebP або GIF до 5 МБ, бажано 16:9'}</span>
+          <span class="text-xs {coverError || errors.cover ? 'text-fg-danger' : 'text-body'}">
+            {coverError || errors.cover || 'PNG, JPEG, WebP або GIF до 5 МБ, бажано 16:9'}
+          </span>
         </div>
       </div>
 
-      {#each fields as f}
+      {#each fields as f (f.name)}
         <div>
           <label for={f.name} class={ui.label}>
             {f.label}{#if f.required}<span class="text-fg-danger"> *</span>{/if}
           </label>
           {#if f.textarea}
-            <textarea id={f.name} rows={f.textarea} bind:value={form[f.name]} placeholder={f.placeholder}
-                      class={errors[f.name] ? ui.inputError : ui.input}></textarea>
+            <textarea
+              id={f.name}
+              rows={f.textarea}
+              bind:value={form[f.name]}
+              placeholder={f.placeholder}
+              class={errors[f.name] ? ui.inputError : ui.input}></textarea>
           {:else}
-            <input id={f.name} bind:value={form[f.name]} placeholder={f.placeholder} required={f.required}
-                   class={errors[f.name] ? ui.inputError : ui.input} />
+            <input
+              id={f.name}
+              bind:value={form[f.name]}
+              placeholder={f.placeholder}
+              required={f.required}
+              class={errors[f.name] ? ui.inputError : ui.input}
+            />
           {/if}
           <div class="mt-1.5 flex justify-between text-xs">
             <span class={errors[f.name] ? 'text-fg-danger' : 'text-body'}>{errors[f.name] || f.hint || ''}</span>
-            {#if f.max}<span class={form[f.name].length > f.max ? 'text-fg-danger' : 'text-body'}>{form[f.name].length}/{f.max}</span>{/if}
+            {#if f.max}<span class={form[f.name].length > f.max ? 'text-fg-danger' : 'text-body'}>
+                {form[f.name].length}/{f.max}
+              </span>{/if}
           </div>
         </div>
       {/each}
 
       <div class="flex gap-3">
-        <button type="submit" class={ui.btn} disabled={saving || uploading}>{saving ? 'Збереження…' : isEdit ? 'Зберегти' : 'Опублікувати'}</button>
+        <button type="submit" class={ui.btn} disabled={saving || uploading}>
+          {saving ? 'Збереження…' : isEdit ? 'Зберегти' : 'Опублікувати'}
+        </button>
         <a href={isEdit ? `/posts/${id}` : '/'} class={ui.btnSecondary}>Скасувати</a>
       </div>
     </form>

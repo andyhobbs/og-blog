@@ -18,7 +18,10 @@
 
   let search = $state(query('q'));
 
-  api.stats().then((s) => (stats = s)).catch(() => {});
+  api
+    .stats()
+    .then((s) => (stats = s))
+    .catch(() => {});
 
   let requestId = 0;
   $effect(() => {
@@ -34,6 +37,8 @@
   });
 
   function href(patch) {
+    // локальний об'єкт лише для побудови рядка, реактивність не потрібна
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const p = new URLSearchParams(route.search);
     for (const [k, v] of Object.entries(patch)) v ? p.set(k, v) : p.delete(k);
     const s = p.toString();
@@ -77,16 +82,40 @@
 <div class="flex flex-col gap-4 mb-6 md:flex-row md:items-center md:justify-between">
   <div class="relative w-full md:max-w-sm">
     <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-      <svg class="w-4 h-4 text-body" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/></svg>
+      <svg class="w-4 h-4 text-body" fill="none" viewBox="0 0 24 24">
+        <path
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="2"
+          d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
+        />
+      </svg>
     </div>
-    <input type="search" bind:value={search} oninput={onSearch} placeholder="Пошук за заголовком чи автором" class="{ui.input} ps-9" />
+    <input
+      type="search"
+      bind:value={search}
+      oninput={onSearch}
+      placeholder="Пошук за заголовком чи автором"
+      class="{ui.input} ps-9"
+    />
   </div>
   {#if stats?.topics?.length}
     <div class="flex flex-wrap gap-2">
-      <a href={href({ tag: '', page: '' })} class="{ui.badge} !text-sm !px-2.5 !py-1 {tag ? 'opacity-60 hover:opacity-100' : 'ring-2 ring-brand'}">Усі</a>
-      {#each stats.topics as t}
-        <a href={href({ tag: t.tag === tag ? '' : t.tag, page: '' })}
-           class="{ui.badge} !text-sm !px-2.5 !py-1 {t.tag === tag ? 'ring-2 ring-brand' : 'opacity-60 hover:opacity-100'}">#{t.tag} <span class="ms-1 opacity-70">{t.n}</span></a>
+      <a
+        href={href({ tag: '', page: '' })}
+        class="{ui.badge} !text-sm !px-2.5 !py-1 {tag ? 'opacity-60 hover:opacity-100' : 'ring-2 ring-brand'}"
+      >
+        Усі
+      </a>
+      {#each stats.topics as t (t.tag)}
+        <a
+          href={href({ tag: t.tag === tag ? '' : t.tag, page: '' })}
+          class="{ui.badge} !text-sm !px-2.5 !py-1 {t.tag === tag
+            ? 'ring-2 ring-brand'
+            : 'opacity-60 hover:opacity-100'}"
+        >
+          #{t.tag} <span class="ms-1 opacity-70">{t.n}</span>
+        </a>
       {/each}
     </div>
   {/if}
@@ -105,10 +134,22 @@
   <p class="mb-4 text-sm text-body">Знайдено: {data.total}</p>
   <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 transition-opacity {loading ? 'opacity-50' : ''}">
     {#each data.items as post (post.id)}
-      <a href={`/posts/${post.id}`} class="{ui.card} group flex flex-col overflow-hidden hover:shadow-md transition-shadow">
-        <img src={post.coverUrl} alt="" loading="lazy" width="1600" height="900" class="w-full aspect-video object-cover border-b border-default bg-neutral-secondary-soft" />
+      <a
+        href={`/posts/${post.id}`}
+        class="{ui.card} group flex flex-col overflow-hidden hover:shadow-md transition-shadow"
+      >
+        <img
+          src={post.coverUrl}
+          alt=""
+          loading="lazy"
+          width="1600"
+          height="900"
+          class="w-full aspect-video object-cover border-b border-default bg-neutral-secondary-soft"
+        />
         <div class="p-5 flex flex-col gap-2 flex-1">
-          <h2 class="text-lg font-semibold leading-snug text-heading group-hover:text-fg-brand line-clamp-2">{post.title}</h2>
+          <h2 class="text-lg font-semibold leading-snug text-heading group-hover:text-fg-brand line-clamp-2">
+            {post.title}
+          </h2>
           <p class="text-sm text-body line-clamp-2">{post.excerpt}</p>
           <div class="mt-auto pt-2 flex items-center justify-between text-xs text-body">
             <span>{post.author}</span>
@@ -123,22 +164,49 @@
     <nav class="mt-10 flex justify-center" aria-label="Сторінки">
       <ul class="flex -space-x-px text-sm">
         <li>
-          <a href={href({ page: page > 2 ? page - 1 : '' })} aria-disabled={page === 1}
-             class="flex items-center justify-center text-body bg-neutral-secondary-medium border border-default-medium hover:bg-neutral-tertiary-medium hover:text-heading font-medium rounded-s-base px-3 h-9 {page === 1 ? 'pointer-events-none opacity-50' : ''}">Назад</a>
+          <a
+            href={href({ page: page > 2 ? page - 1 : '' })}
+            aria-disabled={page === 1}
+            class="flex items-center justify-center text-body bg-neutral-secondary-medium border border-default-medium hover:bg-neutral-tertiary-medium hover:text-heading font-medium rounded-s-base px-3 h-9 {page ===
+            1
+              ? 'pointer-events-none opacity-50'
+              : ''}"
+          >
+            Назад
+          </a>
         </li>
-        {#each pages as p}
+        {#each pages as p, i (`${i}-${p}`)}
           <li>
             {#if p === '…'}
-              <span class="flex items-center justify-center text-body bg-neutral-secondary-medium border border-default-medium px-3 h-9">…</span>
+              <span
+                class="flex items-center justify-center text-body bg-neutral-secondary-medium border border-default-medium px-3 h-9"
+              >
+                …
+              </span>
             {:else}
-              <a href={href({ page: p > 1 ? p : '' })} aria-current={p === page ? 'page' : undefined}
-                 class="flex items-center justify-center border border-default-medium font-medium w-9 h-9 {p === page ? 'text-fg-brand bg-neutral-tertiary-medium' : 'text-body bg-neutral-secondary-medium hover:bg-neutral-tertiary-medium hover:text-heading'}">{p}</a>
+              <a
+                href={href({ page: p > 1 ? p : '' })}
+                aria-current={p === page ? 'page' : undefined}
+                class="flex items-center justify-center border border-default-medium font-medium w-9 h-9 {p === page
+                  ? 'text-fg-brand bg-neutral-tertiary-medium'
+                  : 'text-body bg-neutral-secondary-medium hover:bg-neutral-tertiary-medium hover:text-heading'}"
+              >
+                {p}
+              </a>
             {/if}
           </li>
         {/each}
         <li>
-          <a href={href({ page: page + 1 })} aria-disabled={page === data.pages}
-             class="flex items-center justify-center text-body bg-neutral-secondary-medium border border-default-medium hover:bg-neutral-tertiary-medium hover:text-heading font-medium rounded-e-base px-3 h-9 {page === data.pages ? 'pointer-events-none opacity-50' : ''}">Далі</a>
+          <a
+            href={href({ page: page + 1 })}
+            aria-disabled={page === data.pages}
+            class="flex items-center justify-center text-body bg-neutral-secondary-medium border border-default-medium hover:bg-neutral-tertiary-medium hover:text-heading font-medium rounded-e-base px-3 h-9 {page ===
+            data.pages
+              ? 'pointer-events-none opacity-50'
+              : ''}"
+          >
+            Далі
+          </a>
         </li>
       </ul>
     </nav>

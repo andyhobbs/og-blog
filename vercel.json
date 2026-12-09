@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "npm run build && rm -rf public && mkdir -p public && cp -r dist/assets public/assets",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{dist,fonts,node_modules/@twemoji/svg}/**",
+      "maxDuration": 30
+    }
+  }
+}

@@ -17,7 +17,8 @@ const schema = z.object({
     .transform((v) => v.replace(/\/$/, '')),
   SITE_NAME: z.string().trim().min(1).default('Dev Notes'),
   SITE_TAGLINE: z.string().trim().default('Нотатки про бекенд, DevOps і фронтенд: практика, граблі, цифри'),
-  DATA_DIR: z.string().default(path.join(ROOT, 'data')),
+  // На Vercel (VERCEL=1) диск проєкту лише для читання — пишемо в тимчасовий /tmp
+  DATA_DIR: z.string().default(process.env.VERCEL ? '/tmp/og-blog' : path.join(ROOT, 'data')),
   DIST_DIR: z.string().default(path.join(ROOT, 'dist')),
   FONT_DIR: z.string().default(path.join(ROOT, 'fonts')),
   // /api/preview ходить за довільними URL — на публічному сервері варто вимкнути

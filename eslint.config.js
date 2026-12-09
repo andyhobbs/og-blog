@@ -4,13 +4,13 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/', 'node_modules/', 'data/', '.idea/'] },
+  { ignores: ['dist/', 'public/', 'node_modules/', 'data/', '.idea/', '.vercel/'] },
   js.configs.recommended,
   ...svelte.configs.recommended,
   prettier,
   ...svelte.configs.prettier,
   {
-    files: ['server.js', 'src/**/*.js', 'tests/**/*.js', '*.config.js'],
+    files: ['server.js', 'api/**/*.js', 'src/**/*.js', 'tests/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
   {

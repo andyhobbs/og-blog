@@ -94,3 +94,41 @@ describe('GET /covers/posts/:id.svg', () => {
     expect(res.status).toBe(422);
   });
 });
+
+describe('лого та іконки', () => {
+  it.each(['/logo.svg', '/favicon.svg'])('GET %s віддає SVG-лого', async (url) => {
+    const res = await request(app).get(url).buffer(true).parse(binary);
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('image/svg+xml');
+    expect(res.headers['cache-control']).toContain('max-age');
+    expect(res.body.toString()).toContain('<svg');
+  });
+
+  it('GET /favicon.ico віддає ICO з PNG 16, 32 і 48 px', async () => {
+    const res = await request(app).get('/favicon.ico').buffer(true).parse(binary);
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('image/x-icon');
+    const ico = res.body;
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBe(3);
+    const sizes = [0, 1, 2].map((i) => {
+      const entry = 6 + i * 16;
+      const png = ico.subarray(
+        ico.readUInt32LE(entry + 12),
+        ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8),
+      );
+      return imageSize(png).width;
+    });
+    expect(sizes).toEqual([16, 32, 48]);
+  });
+
+  it('GET /apple-touch-icon.png віддає PNG 180×180', async () => {
+    const res = await request(app).get('/apple-touch-icon.png').buffer(true).parse(binary);
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('image/png');
+    expect(imageSize(res.body)).toEqual({ width: 180, height: 180 });
+  });
+});

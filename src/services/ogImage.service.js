@@ -8,6 +8,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { env } from '../config/env.js';
 import { detectImageType } from '../utils/image.js';
 import { plural, readingTime, shortHash } from '../utils/text.js';
+import { logoDataUri } from './brand.service.js';
 import { coverSvg } from './cover.service.js';
 
 const W = 1200;
@@ -127,25 +128,7 @@ function card(post, coverSrc) {
       h(
         'div',
         { style: { display: 'flex', alignItems: 'center', fontSize: 30, color: '#59636e' } },
-        h(
-          'div',
-          {
-            style: {
-              width: 48,
-              height: 48,
-              borderRadius: 12,
-              marginRight: 16,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: '#1f2328',
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: 26,
-            },
-          },
-          SITE_NAME[0],
-        ),
+        h('img', { src: logoDataUri(), width: 48, height: 48, style: { marginRight: 16 } }),
         h('div', { style: { fontWeight: 700, color: '#1f2328' } }, SITE_NAME),
       ),
       // основна частина: заголовок і опис ліворуч, обкладинка праворуч
@@ -291,24 +274,7 @@ function siteCard({ count, authors, topics, tagline }) {
     h(
       'div',
       { style: { display: 'flex', flexDirection: 'column', flex: 1, padding: '80px 80px 64px' } },
-      h(
-        'div',
-        {
-          style: {
-            width: 96,
-            height: 96,
-            borderRadius: 24,
-            background: '#f0f6fc',
-            color: '#0d1117',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 56,
-            fontWeight: 700,
-          },
-        },
-        SITE_NAME[0],
-      ),
+      h('img', { src: logoDataUri(), width: 96, height: 96 }),
       h('div', { style: { marginTop: 36, fontSize: 88, fontWeight: 700, letterSpacing: -2 } }, SITE_NAME),
       h('div', { style: { marginTop: 8, fontSize: 34, color: '#9198a1', maxWidth: 900 } }, tagline),
       h('div', { style: { flex: 1 } }),

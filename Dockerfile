@@ -2,9 +2,7 @@
 FROM node:22-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-# --ignore-scripts: better-sqlite3 13 постачає готові бінарники (prebuilds/) і позначений "gypfile": false,
-# але npm бере метадані з lock-файлу без цієї позначки й намагається компілювати модуль (у slim немає Python).
-# Іншим залежностям на Linux install-скрипти не потрібні (у lock-файлі скрипт лише в fsevents для macOS).
+# --ignore-scripts: нативних модулів немає (pg — чистий JS, PGlite — WASM), install-скрипти на Linux не потрібні.
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
 # ---- Перевірка: docker build --target test . ----

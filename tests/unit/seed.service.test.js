@@ -11,23 +11,23 @@ const legacyFile = path.join(process.env.DATA_DIR, 'posts.json');
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => fs.rmSync(legacyFile, { force: true }));
 
-describe('seed.service', () => {
-  it('нічого не робить, якщо в базі вже є пости', () => {
-    Post.count.mockReturnValue(3);
-    expect(seedDatabase()).toEqual({ source: 'none', count: 0 });
+describe('seed.service', async () => {
+  it('нічого не робить, якщо в базі вже є пости', async () => {
+    Post.count.mockResolvedValue(3);
+    expect(await seedDatabase()).toEqual({ source: 'none', count: 0 });
     expect(Post.insertMany).not.toHaveBeenCalled();
   });
 
-  it('імпортує posts.json попередньої версії', () => {
-    Post.count.mockReturnValue(0);
+  it('імпортує posts.json попередньої версії', async () => {
+    Post.count.mockResolvedValue(0);
     fs.writeFileSync(legacyFile, JSON.stringify([{ id: 1, title: 'Old' }]));
 
-    expect(seedDatabase()).toEqual({ source: 'legacy', count: 1 });
+    expect(await seedDatabase()).toEqual({ source: 'legacy', count: 1 });
     expect(Post.insertMany).toHaveBeenCalledWith([{ id: 1, title: 'Old' }]);
   });
 
-  it('без SEED_DEMO порожня база лишається порожньою', () => {
-    Post.count.mockReturnValue(0);
-    expect(seedDatabase()).toEqual({ source: 'none', count: 0 });
+  it('без SEED_DEMO порожня база лишається порожньою', async () => {
+    Post.count.mockResolvedValue(0);
+    expect(await seedDatabase()).toEqual({ source: 'none', count: 0 });
   });
 });

@@ -73,9 +73,7 @@
   <nav class="bg-neutral-primary/90 backdrop-blur sticky w-full z-20 top-0 border-b border-default">
     <div class="max-w-6xl flex flex-wrap items-center justify-between mx-auto px-4 py-3">
       <a href="/" class="flex items-center gap-3">
-        <span class="w-9 h-9 rounded-base bg-heading text-neutral-primary flex items-center justify-center font-bold">
-          {SITE_NAME[0]}
-        </span>
+        <img src="/logo.svg" alt="" width="36" height="36" class="w-9 h-9" />
         <span class="text-xl font-semibold text-heading whitespace-nowrap">{SITE_NAME}</span>
       </a>
       <div class="flex items-center gap-2 md:order-2">
@@ -145,7 +143,7 @@
   <footer class="border-t border-default">
     <div class="max-w-6xl mx-auto px-4 py-6 text-sm text-body flex flex-wrap gap-x-6 gap-y-2 justify-between">
       <span>© {new Date().getFullYear()} {SITE_NAME}</span>
-      <span>Express · SQLite · Svelte · Flowbite · satori</span>
+      <span>Express · PostgreSQL · Svelte · Flowbite · satori</span>
     </div>
   </footer>
 </div>

@@ -26,15 +26,15 @@ describe('buildOgHead', () => {
 });
 
 describe('renderPage', () => {
-  it('сторінка поста отримує теги article', () => {
-    const { statusCode, html } = renderPage({ pathname: '/posts/1', baseUrl: 'https://blog.test' });
+  it('сторінка поста отримує теги article', async () => {
+    const { statusCode, html } = await renderPage({ pathname: '/posts/1', baseUrl: 'https://blog.test' });
     expect(statusCode).toBe(200);
     expect(html).toContain('<meta property="og:type" content="article">');
     expect(html).toContain('<title>Пост &lt;1&gt; — Test Notes</title>');
   });
 
-  it('неіснуючий пост — 404 з тегами сайту', () => {
-    const { statusCode, html } = renderPage({ pathname: '/posts/2', baseUrl: 'https://blog.test' });
+  it('неіснуючий пост — 404 з тегами сайту', async () => {
+    const { statusCode, html } = await renderPage({ pathname: '/posts/2', baseUrl: 'https://blog.test' });
     expect(statusCode).toBe(404);
     expect(html).toContain('og:image" content="https://blog.test/og/site.png?v=');
   });

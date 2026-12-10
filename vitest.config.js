@@ -6,6 +6,6 @@ export default defineConfig({
     include: ['tests/**/*.test.js'],
     environment: 'node',
     setupFiles: ['tests/setup.js'],
-    pool: 'forks', // better-sqlite3 — нативний модуль, окремі процеси надійніші за потоки
+    pool: 'forks', // кожен файл — окремий процес зі своїм PGlite у пам'яті
   },
 });

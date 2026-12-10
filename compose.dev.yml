@@ -1,4 +1,5 @@
 # Режим розробки: код монтується з диска, фронтенд перезбирається (vite build --watch),
+# база — PGlite (Postgres у WASM) у data/pgdata, окремий сервер БД не потрібен,
 # сервер перезапускається при змінах (nodemon).
 #   docker compose -f compose.dev.yml up
 # Тести й лінтер у тому ж оточенні:

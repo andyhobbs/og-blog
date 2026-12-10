@@ -9,7 +9,7 @@ show a rich preview. OG images are for bots only; the website itself shows regul
 - **Runtime**: Node.js (v22+)
 - **Framework**: Express.js 5
 - **Language**: JavaScript (ES Modules)
-- **Database**: SQLite (better-sqlite3)
+- **Database**: PostgreSQL via `pg` (Neon on Vercel); PGlite (in-process Postgres/WASM) when `DATABASE_URL` is empty — dev and tests
 - **Validation**: Zod
 - **Testing**: Vitest + Supertest
 - **OG images**: satori (layout → SVG) + resvg (SVG → PNG)
@@ -34,18 +34,18 @@ Node.js is not required on the host — everything runs in Docker:
 
 ```text
 src/
-├── config/         # env.js (validated env vars), database.js (SQLite connection + migrations)
+├── config/         # env.js (validated env vars), database.js (Postgres/PGlite connection, `query`/`exec`/`transaction`, migrations)
 ├── controllers/    # Request/response handling (no business logic)
 ├── middleware/     # errorHandler.js, validate.js (Zod), rateLimit.js
 ├── models/         # post.model.js (SQL), post.schema.js (Zod schemas), post.seed.js (demo data)
 ├── routes/         # Express route definitions (index.js mounts /api, media, SPA pages)
-├── services/       # Business logic: posts, OG images, covers, uploads, page rendering, link preview
+├── services/       # Business logic: posts, OG images, covers, logo/favicons, uploads, page rendering, link preview
 ├── utils/          # AppError, response helper, html/image/url/text helpers
 └── app.js          # Express app setup (middleware, routes, error handler)
 server.js           # Entry point (seeds empty DB, starts HTTP server, handles graceful shutdown)
 web/                # Svelte SPA (pages/, components/, lib/api.js — API client)
 tests/
-├── integration/    # supertest, one file per endpoint group, real temp SQLite DB
+├── integration/    # supertest, one file per endpoint group, real in-memory PGlite DB per file
 ├── unit/           # services/middleware/utils with mocked models and fetch
 ├── fixtures/       # minimal dist/index.html for page rendering tests
 └── setup.js        # per-file temp DATA_DIR and test env vars

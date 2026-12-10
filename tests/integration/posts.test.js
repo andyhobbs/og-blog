@@ -1,14 +1,15 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { db } from '../../src/config/database.js';
+import { exec } from '../../src/config/database.js';
+import { insertMany } from '../../src/models/post.model.js';
 import { validPost } from '../helpers/fixtures.js';
 
 const app = createApp();
 const create = (overrides) => request(app).post('/api/posts').send(validPost(overrides));
 
-beforeEach(() => {
-  db.exec("DELETE FROM posts; DELETE FROM sqlite_sequence WHERE name = 'posts';");
+beforeEach(async () => {
+  await exec('TRUNCATE posts RESTART IDENTITY CASCADE');
 });
 
 describe('POST /api/posts', () => {
@@ -75,6 +76,19 @@ describe('GET /api/posts', () => {
 
     expect(byQuery.body.data.posts.map((p) => p.title)).toEqual(['Docker у продакшні']);
     expect(byTag.body.data.posts.map((p) => p.title)).toEqual(['Svelte для початківців']);
+  });
+
+  it('шукає кирилицею без урахування регістру: заголовок, опис, автор', async () => {
+    await create({ title: 'ЄВРОПЕЙСЬКІ сервери', excerpt: 'Їжак і ґанок', author: 'Олена Коваль' });
+    await create({ title: 'Інше', author: 'Тарас' });
+
+    for (const q of ['олена', 'ОЛЕНА', 'європейські', 'їжак і ҐАНОК']) {
+      const res = await request(app).get('/api/posts').query({ q });
+      expect(
+        res.body.data.posts.map((p) => p.author),
+        q,
+      ).toEqual(['Олена Коваль']);
+    }
   });
 
   it('відхиляє некоректні параметри запиту', async () => {
@@ -164,5 +178,30 @@ describe('невідомі маршрути API', () => {
     const res = await request(app).get('/api/nope');
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ status: 'error', code: 'ROUTE_NOT_FOUND' });
+  });
+});
+
+describe('масова вставка (демо-дані, імпорт)', () => {
+  const seeded = [
+    { id: 7, title: 'Сьомий', tags: ['Docker'], publishedAt: '2026-01-07T00:00:00.000Z' },
+    { id: 3, title: 'Третій', publishedAt: '2026-01-03T00:00:00.000Z', updatedAt: '2026-01-04T00:00:00.000Z' },
+  ];
+
+  it('зберігає id, дати й теги; повторна вставка не дублює пости', async () => {
+    await insertMany(seeded);
+    await insertMany(seeded); // два холодні старти засівають одночасно
+
+    const res = await request(app).get('/api/posts');
+    expect(res.body.data.pagination.total).toBe(2);
+    expect(res.body.data.posts.map((p) => [p.id, p.tags, p.publishedAt, p.updatedAt])).toEqual([
+      [7, ['Docker'], '2026-01-07T00:00:00.000Z', '2026-01-07T00:00:00.000Z'],
+      [3, [], '2026-01-03T00:00:00.000Z', '2026-01-04T00:00:00.000Z'],
+    ]);
+  });
+
+  it('новий пост отримує id після найбільшого вставленого', async () => {
+    await insertMany(seeded);
+    const res = await create();
+    expect(res.body.data.post.id).toBe(8);
   });
 });

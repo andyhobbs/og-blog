@@ -4,7 +4,7 @@ import { closeDatabase } from './src/config/database.js';
 import { env } from './src/config/env.js';
 import { seedDatabase } from './src/services/seed.service.js';
 
-const seeded = seedDatabase();
+const seeded = await seedDatabase();
 if (seeded.count) console.log(`База заповнена: ${seeded.count} постів (${seeded.source})`);
 
 const server = createApp().listen(env.PORT, () => {
@@ -23,8 +23,8 @@ function shutdown(signal) {
   }, 10_000);
   force.unref();
 
-  server.close((err) => {
-    closeDatabase();
+  server.close(async (err) => {
+    await closeDatabase().catch((e) => console.error(e));
     if (err) {
       console.error(err);
       process.exit(1);

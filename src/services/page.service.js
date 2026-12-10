@@ -50,9 +50,9 @@ function readTemplate() {
 
 /**
  * @param {{ pathname: string, baseUrl: string }} options
- * @returns {{ statusCode: number, html: string }}
+ * @returns {Promise<{ statusCode: number, html: string }>}
  */
-export function renderPage({ pathname, baseUrl }) {
+export async function renderPage({ pathname, baseUrl }) {
   const template = readTemplate();
   let title = env.SITE_NAME;
   let statusCode = 200;
@@ -60,7 +60,7 @@ export function renderPage({ pathname, baseUrl }) {
 
   const match = pathname.match(/^\/posts\/(\d+)\/?$/);
   if (match) {
-    const post = findPost(Number(match[1]));
+    const post = await findPost(Number(match[1]));
     if (post) {
       title = `${post.title} — ${env.SITE_NAME}`;
       head = buildOgHead({
@@ -87,7 +87,7 @@ export function renderPage({ pathname, baseUrl }) {
       title: env.SITE_NAME,
       description: env.SITE_TAGLINE,
       url: `${baseUrl}${pathname}`,
-      image: baseUrl + siteImagePath(getSiteStats()),
+      image: baseUrl + siteImagePath(await getSiteStats()),
     });
   }
 

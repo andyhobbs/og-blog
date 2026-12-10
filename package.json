@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Блог з динамічними OG-прев'ю для кожної сторінки: Express + SQLite + Svelte + Flowbite",
+  "description": "Блог з динамічними OG-прев'ю для кожної сторінки: Express + PostgreSQL + Svelte + Flowbite",
   "scripts": {
     "dev": "vite build --watch & nodemon",
     "build": "vite build",
@@ -27,12 +27,13 @@
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",
     "@twemoji/svg": "15.0.0",
-    "better-sqlite3": "13.2.0",
     "express": "5.3.0",
+    "pg": "8.23.1",
     "satori": "0.64.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "10.0.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/vite": "4.3.5",

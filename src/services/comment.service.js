@@ -18,18 +18,18 @@ export function buildTree(comments) {
   return roots;
 }
 
-export function listComments(postId) {
-  getPost(postId); // 404, якщо поста немає
-  const comments = Comment.findByPost(postId);
+export async function listComments(postId) {
+  await getPost(postId); // 404, якщо поста немає
+  const comments = await Comment.findByPost(postId);
   return { comments: buildTree(comments), total: comments.length, maxDepth: MAX_DEPTH };
 }
 
-export function createComment(postId, { author, body, parentId }) {
-  getPost(postId);
+export async function createComment(postId, { author, body, parentId }) {
+  await getPost(postId);
 
   let depth = 0;
   if (parentId) {
-    const parent = Comment.findById(parentId);
+    const parent = await Comment.findById(parentId);
     if (!parent || parent.postId !== postId) {
       throw new AppError('Перевірте введені дані', 422, 'VALIDATION_ERROR', {
         parentId: 'Коментар, на який ви відповідаєте, не знайдено',
@@ -43,6 +43,6 @@ export function createComment(postId, { author, body, parentId }) {
     depth = parent.depth + 1;
   }
 
-  const comment = Comment.insert({ postId, parentId, author: author || ANONYMOUS, body, depth });
+  const comment = await Comment.insert({ postId, parentId, author: author || ANONYMOUS, body, depth });
   return { ...comment, replies: [] };
 }

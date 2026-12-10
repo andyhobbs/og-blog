@@ -3,6 +3,7 @@ services:
     build: .
     ports: ['8000:8000']
     environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:-app}@db:5432/app
       SITE_NAME: ${SITE_NAME:-Dev Notes}
       # Публічна адреса сайту. Якщо порожня, береться з заголовків запиту.
       BASE_URL: ${BASE_URL:-}
@@ -10,8 +11,25 @@ services:
       ENABLE_PREVIEW: ${ENABLE_PREVIEW:-true}
       # Демо-пости при першому запуску з порожньою базою
       SEED_DEMO: ${SEED_DEMO:-true}
-    volumes: ['data:/data'] # SQLite-база: /data/app.db
+    volumes: ['data:/data'] # завантажені обкладинки: /data/uploads
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: app
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'app', '-d', 'app']
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
 volumes:
   data:
+  pgdata:

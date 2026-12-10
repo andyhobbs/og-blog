@@ -30,44 +30,50 @@ const post = (overrides = {}) => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe('post.service', () => {
-  it('listPosts рахує offset і кількість сторінок', () => {
-    Post.findMany.mockReturnValue({ rows: [post()], total: 25 });
+  it('listPosts рахує offset і кількість сторінок', async () => {
+    Post.findMany.mockResolvedValue({ rows: [post()], total: 25 });
 
-    const result = service.listPosts({ page: 3, limit: 10, q: 'x', tag: '' });
+    const result = await service.listPosts({ page: 3, limit: 10, q: 'x', tag: '' });
 
     expect(Post.findMany).toHaveBeenCalledWith({ q: 'x', tag: '', limit: 10, offset: 20 });
     expect(result.pagination).toEqual({ page: 3, limit: 10, total: 25, pages: 3 });
   });
 
-  it('додає coverUrl: власна обкладинка або загальна', () => {
-    Post.findById.mockReturnValueOnce(post()).mockReturnValueOnce(post({ cover: '/uploads/a.png' }));
-    expect(service.getPost(5).coverUrl).toBe('/covers/posts/5.svg');
-    expect(service.getPost(5).coverUrl).toBe('/uploads/a.png');
+  it('додає coverUrl: власна обкладинка або загальна', async () => {
+    Post.findById.mockResolvedValueOnce(post()).mockResolvedValueOnce(post({ cover: '/uploads/a.png' }));
+    expect((await service.getPost(5)).coverUrl).toBe('/covers/posts/5.svg');
+    expect((await service.getPost(5)).coverUrl).toBe('/uploads/a.png');
   });
 
-  it('getPost кидає POST_NOT_FOUND', () => {
-    Post.findById.mockReturnValue(undefined);
-    expect(() => service.getPost(1)).toThrow(expect.objectContaining({ statusCode: 404, code: 'POST_NOT_FOUND' }));
+  it('getPost кидає POST_NOT_FOUND', async () => {
+    Post.findById.mockResolvedValue(undefined);
+    await expect(service.getPost(1)).rejects.toThrow(
+      expect.objectContaining({ statusCode: 404, code: 'POST_NOT_FOUND' }),
+    );
   });
 
-  it('patchPost зливає зміни з наявним постом', () => {
-    Post.findById.mockReturnValue(post());
-    Post.update.mockImplementation((id, data) => ({ ...data, id }));
+  it('patchPost зливає зміни з наявним постом', async () => {
+    Post.findById.mockResolvedValue(post());
+    Post.update.mockImplementation(async (id, data) => ({ ...data, id }));
 
-    service.patchPost(5, { title: 'New' });
+    await service.patchPost(5, { title: 'New' });
 
     expect(Post.update).toHaveBeenCalledWith(5, expect.objectContaining({ title: 'New', excerpt: 'E', author: 'A' }));
   });
 
-  it('replacePost і deletePost кидають 404, якщо поста немає', () => {
-    Post.update.mockReturnValue(null);
-    Post.remove.mockReturnValue(false);
-    expect(() => service.replacePost(1, {})).toThrow(expect.objectContaining({ code: 'POST_NOT_FOUND' }));
-    expect(() => service.deletePost(1)).toThrow(expect.objectContaining({ code: 'POST_NOT_FOUND' }));
+  it('replacePost і deletePost кидають 404, якщо поста немає', async () => {
+    Post.update.mockResolvedValue(null);
+    Post.remove.mockResolvedValue(false);
+    await expect(service.replacePost(1, {})).rejects.toThrow(expect.objectContaining({ code: 'POST_NOT_FOUND' }));
+    await expect(service.deletePost(1)).rejects.toThrow(expect.objectContaining({ code: 'POST_NOT_FOUND' }));
   });
 
-  it('getSiteStats додає назву й підзаголовок сайту з конфігурації', () => {
-    Post.stats.mockReturnValue({ count: 1, authors: 1, topics: [] });
-    expect(service.getSiteStats()).toMatchObject({ count: 1, siteName: 'Test Notes', tagline: expect.any(String) });
+  it('getSiteStats додає назву й підзаголовок сайту з конфігурації', async () => {
+    Post.stats.mockResolvedValue({ count: 1, authors: 1, topics: [] });
+    expect(await service.getSiteStats()).toMatchObject({
+      count: 1,
+      siteName: 'Test Notes',
+      tagline: expect.any(String),
+    });
   });
 });

@@ -4,7 +4,7 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/', 'public/', 'node_modules/', 'data/', '.idea/', '.vercel/'] },
+  { ignores: ['dist/', 'public/', 'node_modules/', '.idea/', '.vercel/'] },
   js.configs.recommended,
   ...svelte.configs.recommended,
   prettier,

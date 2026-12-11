@@ -1,8 +1,5 @@
 // Завантажені обкладинки: перевірка й збереження в базі (таблиця uploads), видача за назвою.
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { env } from '../config/env.js';
 import * as Upload from '../models/upload.model.js';
 import { AppError } from '../utils/AppError.js';
 import { detectImageType } from '../utils/image.js';
@@ -32,26 +29,4 @@ export async function getImage(name) {
 export async function findCoverImage(cover) {
   if (!cover?.startsWith('/uploads/')) return null;
   return Upload.findByName(cover.slice('/uploads/'.length));
-}
-
-/**
- * Переносить у базу файли, які попередні версії зберігали на диску (DATA_DIR/uploads).
- * Посилання в постах (/uploads/<назва>) лишаються тими самими. Файли на диску не видаляються.
- * @returns {Promise<number>} скільки файлів імпортовано
- */
-export async function importLegacyUploads() {
-  let names;
-  try {
-    names = fs.readdirSync(env.UPLOADS_DIR);
-  } catch {
-    return 0;
-  }
-  let imported = 0;
-  for (const name of names) {
-    if (!/^[\w.-]+$/.test(name)) continue;
-    const data = fs.readFileSync(path.join(env.UPLOADS_DIR, name));
-    const type = detectImageType(data);
-    if (type && (await Upload.insert({ name, mime: type.mime, data }))) imported++;
-  }
-  return imported;
 }

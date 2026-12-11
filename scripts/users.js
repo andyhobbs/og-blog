@@ -9,8 +9,7 @@
 //
 // Пароль вводиться приховано; без терміналу читається перший рядок stdin або змінна USER_PASSWORD.
 // Vercel (Neon):  vercel env pull --environment=production .env.local && node --env-file=.env.local scripts/users.js add admin --role admin
-// Docker:         docker compose exec app node scripts/users.js add admin --role admin
-// Розробка:       docker compose -f compose.dev.yml exec dev npm run users -- list
+// Розробка:       docker compose exec dev npm run users -- list
 import { parseArgs } from 'node:util';
 import { closeDatabase } from '../src/config/database.js';
 import { env } from '../src/config/env.js';

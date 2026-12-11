@@ -1,6 +1,5 @@
 dist/
 node_modules/
-data/
 .idea/
 fonts/
 package-lock.json

@@ -9,7 +9,8 @@ show a rich preview. OG images are for bots only; the website itself shows regul
 - **Runtime**: Node.js (v22+)
 - **Framework**: Express.js 5
 - **Language**: JavaScript (ES Modules)
-- **Database**: PostgreSQL via `pg` (Neon on Vercel, `postgres:17` container in both compose files); PGlite (in-process Postgres/WASM, in-memory) only in tests, where `DATABASE_URL` is empty
+- **Database**: PostgreSQL via `pg` (Neon on Vercel, `postgres:17` container in local dev); PGlite (in-process Postgres/WASM, in-memory) only in tests, where `DATABASE_URL` is empty
+- **Hosting**: Vercel only (`api/index.js` + `vercel.json`); Docker Compose is for local development
 - **Validation**: Zod
 - **Testing**: Vitest + Supertest
 - **OG images**: satori (layout → SVG) + resvg (SVG → PNG)
@@ -18,17 +19,16 @@ show a rich preview. OG images are for bots only; the website itself shows regul
 ## Common Commands
 
 - `npm run dev` — Start development server with hot-reload (`nodemon` + `vite build --watch`)
-- `npm start` — Start production server
+- `npm start` — Start the server without watchers (`server.js`)
 - `npm test` — Run unit and integration test suites
 - `npm run lint` — Run ESLint and Prettier checks (`npm run format` fixes them)
 - `npm run build` — Build the frontend into `dist/`
 
 Node.js is not required on the host — everything runs in Docker:
 
-- `docker compose up -d --build` — production image on http://localhost:8000
-- `docker compose -f compose.dev.yml up` — dev mode (source mounted from disk)
-- `docker compose -f compose.dev.yml run --rm --no-deps dev npm test` — tests / lint in the dev container
-- `docker build --target test .` — lint + tests as a Docker build stage (CI)
+- `docker compose up` — dev server on http://localhost:8000 (source mounted from disk) + Postgres
+- `docker compose run --rm --no-deps dev npm test` — tests / lint in the dev container
+- `docker compose exec dev npm run users -- <command>` — manage users
 
 ## Project Structure
 
@@ -42,14 +42,15 @@ src/
 ├── services/       # Business logic: posts, OG images, covers, logo/favicons, uploads, page rendering, link preview
 ├── utils/          # AppError, response helper, html/image/url/text helpers
 └── app.js          # Express app setup (middleware, routes, error handler)
-server.js           # Entry point (seeds empty DB, starts HTTP server, handles graceful shutdown)
+server.js           # Local entry point (seeds empty DB, starts HTTP server, graceful shutdown)
+api/index.js        # Vercel entry point (migrations only, exports the Express app)
 scripts/users.js    # CLI: add/passwd/role/remove/list users
 web/                # Svelte SPA (pages/, components/, lib/api.js — API client)
 tests/
 ├── integration/    # supertest, one file per endpoint group, real in-memory PGlite DB per file
 ├── unit/           # services/middleware/utils with mocked models and fetch
 ├── fixtures/       # minimal dist/index.html for page rendering tests
-└── setup.js        # per-file temp DATA_DIR and test env vars
+└── setup.js        # test env vars (in-memory PGlite, fixture dist)
 fonts/              # Noto Sans (Cyrillic) used to render OG images
 ```
 

@@ -1,11 +1,7 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { asAdmin } from '../helpers/auth.js';
-import { env } from '../../src/config/env.js';
-import { importLegacyUploads } from '../../src/services/upload.service.js';
 import { pngHeader } from '../helpers/fixtures.js';
 
 const app = createApp();
@@ -62,17 +58,5 @@ describe('GET /uploads/:file', () => {
   it('відхиляє некоректну назву файлу', async () => {
     const res = await request(app).get('/uploads/a%20b.png');
     expect(res.status).toBe(422);
-  });
-
-  it('віддає обкладинки, перенесені з диска попередньої версії', async () => {
-    fs.mkdirSync(env.UPLOADS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(env.UPLOADS_DIR, 'legacy.png'), pngHeader());
-
-    expect(await importLegacyUploads()).toBe(1);
-    expect(await importLegacyUploads()).toBe(0); // повторний запуск не дублює
-
-    const res = await request(app).get('/uploads/legacy.png');
-    expect(res.status).toBe(200);
-    expect(res.headers['content-type']).toBe('image/png');
   });
 });

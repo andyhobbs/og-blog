@@ -1,20 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gifHeader, pngHeader } from '../helpers/fixtures.js';
 
 vi.mock('../../src/models/upload.model.js', () => ({ insert: vi.fn(), findByName: vi.fn() }));
 
 const Upload = await import('../../src/models/upload.model.js');
-const { findCoverImage, getImage, importLegacyUploads, saveImage } =
-  await import('../../src/services/upload.service.js');
-const { env } = await import('../../src/config/env.js');
+const { findCoverImage, getImage, saveImage } = await import('../../src/services/upload.service.js');
 
 beforeEach(() => {
   vi.clearAllMocks();
   Upload.insert.mockResolvedValue(true);
 });
-afterEach(() => fs.rmSync(env.UPLOADS_DIR, { recursive: true, force: true }));
 
 describe('upload.service', () => {
   it('зберігає файл у базі з розширенням за вмістом', async () => {
@@ -51,18 +46,5 @@ describe('upload.service', () => {
     expect(await findCoverImage('')).toBeNull();
     expect(await findCoverImage('/uploads/a.png')).toEqual({ name: 'a.png' });
     expect(Upload.findByName).toHaveBeenCalledWith('a.png');
-  });
-
-  it('importLegacyUploads переносить зображення з диска і пропускає інші файли', async () => {
-    fs.mkdirSync(env.UPLOADS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(env.UPLOADS_DIR, 'old.png'), pngHeader());
-    fs.writeFileSync(path.join(env.UPLOADS_DIR, 'notes.txt'), 'hello world!!');
-
-    expect(await importLegacyUploads()).toBe(1);
-    expect(Upload.insert).toHaveBeenCalledWith({ name: 'old.png', mime: 'image/png', data: pngHeader() });
-  });
-
-  it('importLegacyUploads без теки нічого не робить', async () => {
-    expect(await importLegacyUploads()).toBe(0);
   });
 });

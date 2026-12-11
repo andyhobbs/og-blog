@@ -1,37 +1,40 @@
+# Локальна розробка (production — Vercel): код монтується з диска, фронтенд перезбирається (vite build --watch),
+# сервер перезапускається при змінах (nodemon), база — PostgreSQL 17 у сусідньому контейнері.
+#
+#   docker compose up                                    http://localhost:8000
+#   docker compose run --rm --no-deps dev npm test       тести (база не потрібна — PGlite у пам'яті)
+#   docker compose run --rm --no-deps dev npm run lint
+#   docker compose exec dev npm run users -- list        користувачі
+#   docker compose down                                  зупинити (додайте -v, щоб видалити базу)
 services:
-  app:
-    build: .
-    ports: ['8000:8000']
+  dev:
+    image: node:22-slim
+    working_dir: /app
+    user: '${UID:-1000}:${GID:-1000}'
     environment:
-      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:-app}@db:5432/app
-      # Ключ підпису cookie сесії; порожньо — згенерований ключ у базі
-      SESSION_SECRET: ${SESSION_SECRET:-}
-      SITE_NAME: ${SITE_NAME:-Dev Notes}
-      # Публічна адреса сайту. Якщо порожня, береться з заголовків запиту.
-      BASE_URL: ${BASE_URL:-}
-      # Інструмент /preview ходить за довільними URL: на публічному сервері вимкніть (false)
-      ENABLE_PREVIEW: ${ENABLE_PREVIEW:-true}
-      # Демо-пости при першому запуску з порожньою базою
-      SEED_DEMO: ${SEED_DEMO:-true}
-    volumes: ['data:/data'] # обкладинки старих версій з /data/uploads переносяться в базу при старті
+      NODE_ENV: development
+      DATABASE_URL: postgres://app:app@db:5432/app
+      HOME: /tmp
+    volumes: ['.:/app']
+    ports: ['8000:8000']
     depends_on:
       db: { condition: service_healthy }
-    restart: unless-stopped
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
 
   db:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_PASSWORD: app
       POSTGRES_DB: app
+    # для DataGrip / psql з хоста: postgres://app:app@localhost:5433/app
+    ports: ['127.0.0.1:5433:5432']
     volumes: ['pgdata:/var/lib/postgresql/data']
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'app', '-d', 'app']
-      interval: 5s
+      interval: 2s
       timeout: 3s
-      retries: 10
-    restart: unless-stopped
+      retries: 15
 
 volumes:
-  data:
   pgdata:

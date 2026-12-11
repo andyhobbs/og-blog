@@ -49,8 +49,8 @@
     const file = e.target.files?.[0];
     if (!file) return;
     coverError = '';
-    if (file.size > 5 * 1024 * 1024) {
-      coverError = 'Файл більший за 5 МБ';
+    if (file.size > 4 * 1024 * 1024) {
+      coverError = 'Файл більший за 4 МБ';
       return;
     }
     uploading = true;
@@ -150,7 +150,7 @@
             </button>
           {/if}
           <span class="text-xs {coverError || errors.cover ? 'text-fg-danger' : 'text-body'}">
-            {coverError || errors.cover || 'PNG, JPEG, WebP або GIF до 5 МБ, бажано 16:9'}
+            {coverError || errors.cover || 'PNG, JPEG, WebP або GIF до 4 МБ, бажано 16:9'}
           </span>
         </div>
       </div>

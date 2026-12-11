@@ -11,7 +11,7 @@ services:
       ENABLE_PREVIEW: ${ENABLE_PREVIEW:-true}
       # Демо-пости при першому запуску з порожньою базою
       SEED_DEMO: ${SEED_DEMO:-true}
-    volumes: ['data:/data'] # завантажені обкладинки: /data/uploads
+    volumes: ['data:/data'] # обкладинки старих версій з /data/uploads переносяться в базу при старті
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped

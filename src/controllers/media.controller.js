@@ -3,6 +3,7 @@ import { faviconIco, logoPng, logoSvg } from '../services/brand.service.js';
 import { coverSvg } from '../services/cover.service.js';
 import { renderPostImage, renderSiteImage } from '../services/ogImage.service.js';
 import { getPost, getSiteStats } from '../services/post.service.js';
+import { getImage } from '../services/upload.service.js';
 
 const DAY = 86_400;
 
@@ -36,4 +37,10 @@ export function appleTouchIcon(req, res) {
     .type('png')
     .set('Cache-Control', `public, max-age=${DAY}`)
     .send(logoPng(180, { rounded: false }));
+}
+
+// Назва завантаженого файлу випадкова й не змінюється — кешуємо назавжди
+export async function upload(req, res) {
+  const { mime, data } = await getImage(req.validated.params.name);
+  res.type(mime).set('Cache-Control', 'public, max-age=31536000, immutable').send(data);
 }

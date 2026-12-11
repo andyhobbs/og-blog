@@ -22,7 +22,8 @@ const schema = z
     DATABASE_URL: z
       .union([z.literal(''), z.url({ protocol: /^postgres(ql)?$/, error: 'Очікується postgres://…' })])
       .default(''),
-    // Завантажені обкладинки. На Vercel (VERCEL=1) диск проєкту лише для читання — пишемо в тимчасовий /tmp
+    // Файли PGlite (без DATABASE_URL) і завантажені обкладинки старих версій (DATA_DIR/uploads — імпортуються в базу).
+    // На Vercel (VERCEL=1) диск проєкту лише для читання — тимчасовий /tmp
     DATA_DIR: z.string().default(process.env.VERCEL ? '/tmp/og-blog' : path.join(ROOT, 'data')),
     DIST_DIR: z.string().default(path.join(ROOT, 'dist')),
     FONT_DIR: z.string().default(path.join(ROOT, 'fonts')),

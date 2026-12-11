@@ -37,7 +37,7 @@ src/
 ├── config/         # env.js (validated env vars), database.js (Postgres/PGlite connection, `query`/`exec`/`transaction`, migrations)
 ├── controllers/    # Request/response handling (no business logic)
 ├── middleware/     # errorHandler.js, validate.js (Zod), rateLimit.js
-├── models/         # post.model.js (SQL), post.schema.js (Zod schemas), post.seed.js (demo data)
+├── models/         # *.model.js (SQL: posts, comments, uploads), *.schema.js (Zod schemas), post.seed.js (demo data)
 ├── routes/         # Express route definitions (index.js mounts /api, media, SPA pages)
 ├── services/       # Business logic: posts, OG images, covers, logo/favicons, uploads, page rendering, link preview
 ├── utils/          # AppError, response helper, html/image/url/text helpers

@@ -10,6 +10,7 @@ import { detectImageType } from '../utils/image.js';
 import { plural, readingTime, shortHash } from '../utils/text.js';
 import { logoDataUri } from './brand.service.js';
 import { coverSvg } from './cover.service.js';
+import { findCoverImage } from './upload.service.js';
 
 const W = 1200;
 const H = 630;
@@ -330,17 +331,10 @@ function genericCover(post) {
 
 // Завантажена обкладинка, якщо це PNG або JPEG (їх надійно читають satori і resvg).
 // Зовнішні https-обкладинки не завантажуємо: сервер не має ходити за URL, які задав користувач.
-function uploadedCover(post) {
-  if (!post.cover?.startsWith('/uploads/')) return null;
-  const file = path.join(env.UPLOADS_DIR, path.basename(post.cover));
-  if (path.dirname(file) !== env.UPLOADS_DIR) return null;
-  try {
-    const buf = fs.readFileSync(file);
-    const type = detectImageType(buf);
-    return type && (type.ext === 'png' || type.ext === 'jpg') ? toDataUri(buf, type.mime) : null;
-  } catch {
-    return null;
-  }
+async function uploadedCover(post) {
+  const file = await findCoverImage(post.cover);
+  const type = file && detectImageType(file.data);
+  return type && (type.ext === 'png' || type.ext === 'jpg') ? toDataUri(file.data, type.mime) : null;
 }
 
 export async function renderPostImage(post) {
@@ -350,7 +344,7 @@ export async function renderPostImage(post) {
     remember(key, png); // піднімаємо в кінець — найсвіжіший
     return png;
   }
-  const uploaded = uploadedCover(post);
+  const uploaded = await uploadedCover(post);
   let png;
   try {
     png = await toPng(card(post, uploaded ?? genericCover(post)));

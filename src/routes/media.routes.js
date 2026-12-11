@@ -1,8 +1,8 @@
-import express, { Router } from 'express';
-import { env } from '../config/env.js';
+import { Router } from 'express';
 import * as mediaController from '../controllers/media.controller.js';
 import { validate } from '../middleware/validate.js';
 import { postIdParamsSchema } from '../models/post.schema.js';
+import { uploadParamsSchema } from '../models/upload.schema.js';
 
 const router = Router();
 
@@ -17,6 +17,6 @@ router.get('/og/posts/:id.png', validate({ params: postIdParamsSchema }), mediaC
 
 // Обкладинки для сайту: загальні згенеровані та завантажені користувачами
 router.get('/covers/posts/:id.svg', validate({ params: postIdParamsSchema }), mediaController.postCover);
-router.use('/uploads', express.static(env.UPLOADS_DIR, { maxAge: '30d', immutable: true, fallthrough: false }));
+router.get('/uploads/:name', validate({ params: uploadParamsSchema }), mediaController.upload);
 
 export default router;

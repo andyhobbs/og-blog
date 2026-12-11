@@ -34,6 +34,14 @@ const migrations = [
    );
    CREATE INDEX comments_post ON comments (post_id, created_at);
    CREATE INDEX comments_parent ON comments (parent_id);`,
+
+  // Завантажені обкладинки зберігаються в базі: на Vercel диск функції тимчасовий і в кожного інстансу свій
+  `CREATE TABLE uploads (
+     name       text        PRIMARY KEY,
+     mime       text        NOT NULL,
+     data       bytea       NOT NULL,
+     created_at timestamptz NOT NULL DEFAULT now()
+   );`,
 ];
 
 // Довільне число: ключ advisory-блокування, щоб паралельні холодні старти не мігрували одночасно

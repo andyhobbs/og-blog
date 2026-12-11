@@ -9,7 +9,9 @@ import { postImagePath, siteImagePath } from './ogImage.service.js';
 import { findPost, getSiteStats } from './post.service.js';
 
 // Маршрути SPA (дзеркало web/src/App.svelte). Інші шляхи отримують справжній 404, а не 200.
-const SPA_ROUTES = [/^\/$/, /^\/posts\/new\/?$/, /^\/posts\/\d+\/edit\/?$/, /^\/preview\/?$/];
+const SPA_ROUTES = [/^\/$/, /^\/posts\/new\/?$/, /^\/posts\/\d+\/edit\/?$/, /^\/preview\/?$/, /^\/login\/?$/];
+// Службові сторінки адміністратора — не для пошуковиків
+const PRIVATE_ROUTES = [/^\/posts\/new\/?$/, /^\/posts\/\d+\/edit\/?$/, /^\/preview\/?$/, /^\/login\/?$/];
 
 export function buildOgHead({ title, description, url, image, type = 'website', extra = {} }) {
   const meta = {
@@ -88,6 +90,7 @@ export async function renderPage({ pathname, baseUrl }) {
       description: env.SITE_TAGLINE,
       url: `${baseUrl}${pathname}`,
       image: baseUrl + siteImagePath(await getSiteStats()),
+      extra: PRIVATE_ROUTES.some((re) => re.test(pathname)) ? { robots: 'noindex' } : {},
     });
   }
 

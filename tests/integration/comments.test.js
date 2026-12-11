@@ -1,10 +1,12 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { asAdmin } from '../helpers/auth.js';
 import { MAX_DEPTH } from '../../src/services/comment.service.js';
 import { validPost } from '../helpers/fixtures.js';
 
 const app = createApp();
+const admin = await asAdmin(app);
 let postId;
 const url = () => `/api/posts/${postId}/comments`;
 // ліміт — 10 коментарів на хвилину з IP; кожен запит тесту йде з «нової» адреси (app має trust proxy)
@@ -13,12 +15,12 @@ const add = (data, id = postId) =>
   request(app).post(`/api/posts/${id}/comments`).set('X-Forwarded-For', `10.0.0.${++ip}`).send(data);
 
 beforeAll(async () => {
-  postId = (await request(app).post('/api/posts').send(validPost())).body.data.post.id;
+  postId = (await admin.post('/api/posts').send(validPost())).body.data.post.id;
 });
 
 describe('GET /api/posts/:id/comments', () => {
   it('порожній пост повертає порожнє дерево', async () => {
-    const other = (await request(app).post('/api/posts').send(validPost())).body.data.post.id;
+    const other = (await admin.post('/api/posts').send(validPost())).body.data.post.id;
     const res = await request(app).get(`/api/posts/${other}/comments`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'success', data: { comments: [], total: 0, maxDepth: MAX_DEPTH } });
@@ -65,7 +67,7 @@ describe('POST /api/posts/:id/comments', () => {
   });
 
   it('422, якщо батьківський коментар з іншого поста', async () => {
-    const other = (await request(app).post('/api/posts').send(validPost())).body.data.post.id;
+    const other = (await admin.post('/api/posts').send(validPost())).body.data.post.id;
     const foreign = (await add({ body: 'чужий' }, other)).body.data.comment;
     const res = await add({ body: 'x', parentId: foreign.id });
     expect(res.status).toBe(422);
@@ -96,9 +98,9 @@ describe('POST /api/posts/:id/comments', () => {
   });
 
   it('видалення поста видаляє його коментарі', async () => {
-    const id = (await request(app).post('/api/posts').send(validPost())).body.data.post.id;
+    const id = (await admin.post('/api/posts').send(validPost())).body.data.post.id;
     await add({ body: 'зникну' }, id);
-    await request(app).delete(`/api/posts/${id}`).expect(200);
+    await admin.delete(`/api/posts/${id}`).expect(200);
     expect((await request(app).get(`/api/posts/${id}/comments`)).status).toBe(404);
   });
 });

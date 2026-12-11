@@ -3,16 +3,18 @@ import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { asAdmin } from '../helpers/auth.js';
 import { env } from '../../src/config/env.js';
 import { importLegacyUploads } from '../../src/services/upload.service.js';
 import { pngHeader } from '../helpers/fixtures.js';
 
 const app = createApp();
+const admin = await asAdmin(app);
 
 describe('POST /api/uploads', () => {
   it('зберігає зображення в базі і віддає його за повернутим URL', async () => {
     const file = pngHeader();
-    const res = await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(file);
+    const res = await admin.post('/api/uploads').set('Content-Type', 'image/png').send(file);
 
     expect(res.status).toBe(201);
     expect(res.body.data).toEqual({
@@ -29,7 +31,7 @@ describe('POST /api/uploads', () => {
   });
 
   it('визначає тип за вмістом, а не за заголовком', async () => {
-    const res = await request(app)
+    const res = await admin
       .post('/api/uploads')
       .set('Content-Type', 'image/png')
       .send(Buffer.from('not an image at all'));
@@ -38,13 +40,13 @@ describe('POST /api/uploads', () => {
   });
 
   it('відхиляє запит без зображення', async () => {
-    const res = await request(app).post('/api/uploads').send({ file: 'x' });
+    const res = await admin.post('/api/uploads').send({ file: 'x' });
     expect(res.status).toBe(415);
   });
 
   it('відхиляє файли, більші за 4 МБ', async () => {
     const big = Buffer.concat([pngHeader(), Buffer.alloc(4 * 1024 * 1024)]);
-    const res = await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(big);
+    const res = await admin.post('/api/uploads').set('Content-Type', 'image/png').send(big);
     expect(res.status).toBe(413);
     expect(res.body.code).toBe('PAYLOAD_TOO_LARGE');
   });

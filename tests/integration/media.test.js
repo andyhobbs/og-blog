@@ -2,10 +2,12 @@ import { Resvg } from '@resvg/resvg-js';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { asAdmin } from '../helpers/auth.js';
 import { imageSize } from '../../src/utils/image.js';
 import { pngHeader, validPost } from '../helpers/fixtures.js';
 
 const app = createApp();
+const admin = await asAdmin(app);
 const binary = (res, cb) => {
   const chunks = [];
   res.on('data', (c) => chunks.push(c));
@@ -14,7 +16,7 @@ const binary = (res, cb) => {
 
 let postId;
 beforeAll(async () => {
-  postId = (await request(app).post('/api/posts').send(validPost())).body.data.post.id;
+  postId = (await admin.post('/api/posts').send(validPost())).body.data.post.id;
 });
 
 describe('GET /og/posts/:id.png', () => {
@@ -33,12 +35,8 @@ describe('GET /og/posts/:id.png', () => {
     )
       .render()
       .asPng();
-    const { url } = (await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(realPng)).body.data;
-    const id = (
-      await request(app)
-        .post('/api/posts')
-        .send(validPost({ cover: url }))
-    ).body.data.post.id;
+    const { url } = (await admin.post('/api/uploads').set('Content-Type', 'image/png').send(realPng)).body.data;
+    const id = (await admin.post('/api/posts').send(validPost({ cover: url }))).body.data.post.id;
 
     const res = await request(app).get(`/og/posts/${id}.png`).buffer(true).parse(binary);
 
@@ -47,13 +45,8 @@ describe('GET /og/posts/:id.png', () => {
   });
 
   it("пошкоджений файл обкладинки не ламає прев'ю (береться загальна)", async () => {
-    const { url } = (await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(pngHeader())).body
-      .data;
-    const id = (
-      await request(app)
-        .post('/api/posts')
-        .send(validPost({ cover: url }))
-    ).body.data.post.id;
+    const { url } = (await admin.post('/api/uploads').set('Content-Type', 'image/png').send(pngHeader())).body.data;
+    const id = (await admin.post('/api/posts').send(validPost({ cover: url }))).body.data.post.id;
 
     const res = await request(app).get(`/og/posts/${id}.png`).buffer(true).parse(binary);
 

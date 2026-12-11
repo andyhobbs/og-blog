@@ -9,7 +9,7 @@ show a rich preview. OG images are for bots only; the website itself shows regul
 - **Runtime**: Node.js (v22+)
 - **Framework**: Express.js 5
 - **Language**: JavaScript (ES Modules)
-- **Database**: PostgreSQL via `pg` (Neon on Vercel); PGlite (in-process Postgres/WASM) when `DATABASE_URL` is empty — dev and tests
+- **Database**: PostgreSQL via `pg` (Neon on Vercel, `postgres:17` container in both compose files); PGlite (in-process Postgres/WASM, in-memory) only in tests, where `DATABASE_URL` is empty
 - **Validation**: Zod
 - **Testing**: Vitest + Supertest
 - **OG images**: satori (layout → SVG) + resvg (SVG → PNG)
@@ -27,22 +27,23 @@ Node.js is not required on the host — everything runs in Docker:
 
 - `docker compose up -d --build` — production image on http://localhost:8000
 - `docker compose -f compose.dev.yml up` — dev mode (source mounted from disk)
-- `docker compose -f compose.dev.yml run --rm dev npm test` — tests / lint in the dev container
+- `docker compose -f compose.dev.yml run --rm --no-deps dev npm test` — tests / lint in the dev container
 - `docker build --target test .` — lint + tests as a Docker build stage (CI)
 
 ## Project Structure
 
 ```text
 src/
-├── config/         # env.js (validated env vars), database.js (Postgres/PGlite connection, `query`/`exec`/`transaction`, migrations)
+├── config/         # env.js (validated env vars), database.js (Postgres connection, PGlite in tests, `query`/`exec`/`transaction`, migrations)
 ├── controllers/    # Request/response handling (no business logic)
-├── middleware/     # errorHandler.js, validate.js (Zod), rateLimit.js
+├── middleware/     # errorHandler.js, validate.js (Zod), rateLimit.js, auth.js (session cookie → req.user, requireAuth)
 ├── models/         # *.model.js (SQL: posts, comments, uploads), *.schema.js (Zod schemas), post.seed.js (demo data)
 ├── routes/         # Express route definitions (index.js mounts /api, media, SPA pages)
 ├── services/       # Business logic: posts, OG images, covers, logo/favicons, uploads, page rendering, link preview
 ├── utils/          # AppError, response helper, html/image/url/text helpers
 └── app.js          # Express app setup (middleware, routes, error handler)
 server.js           # Entry point (seeds empty DB, starts HTTP server, handles graceful shutdown)
+scripts/users.js    # CLI: add/passwd/role/remove/list users
 web/                # Svelte SPA (pages/, components/, lib/api.js — API client)
 tests/
 ├── integration/    # supertest, one file per endpoint group, real in-memory PGlite DB per file
@@ -59,6 +60,7 @@ fonts/              # Noto Sans (Cyrillic) used to render OG images
 - **Error Handling**: Throw custom `AppError` instances (with `statusCode`, `message` and `code`) in services/controllers; let the centralized error middleware in `src/middleware/errorHandler.js` format the JSON response.
 - **Validation**: Validate `req.body`, `req.query`, and `req.params` at the route level using `validate()` middleware with Zod schemas before hitting the controller. Validated data is in `req.validated` (Express 5 `req.query` is read-only).
 - **Environment Variables**: Never access `process.env` directly inside services or controllers. Import validated config values from `src/config/env.js`.
+- **Auth**: `users` table (roles `admin` | `user`, scrypt hashes), managed only from the console via `scripts/users.js` (`npm run users -- add <name> --role admin`). Stateless HMAC-signed HttpOnly cookie (`auth.service.js`, key from `SESSION_SECRET` or generated once into `app_secrets`); the user is re-read from the DB on every request. Reads and comments are public; every write route (posts, uploads) and `/api/preview` uses `requireAdmin`. In the SPA, admin-only pages render 404 for others and `/login` is reachable only by typing the URL.
 - **OG tags are server-rendered**: messenger bots don't run JavaScript, so `page.service.js` injects `og:*` tags into `dist/index.html` per path. Image URLs carry `?v=<hash of updatedAt>` so messengers refetch after edits.
 
 ## API Response Format

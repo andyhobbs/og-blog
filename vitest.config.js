@@ -6,6 +6,6 @@ export default defineConfig({
     include: ['tests/**/*.test.js'],
     environment: 'node',
     setupFiles: ['tests/setup.js'],
-    pool: 'forks', // кожен файл — окремий процес зі своїм PGlite у пам'яті
+    pool: 'forks', // кожен файл — окремий процес зі своїм PGlite у пам'яті (DATABASE_URL у тестах порожній)
   },
 });

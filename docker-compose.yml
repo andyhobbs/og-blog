@@ -4,6 +4,8 @@ services:
     ports: ['8000:8000']
     environment:
       DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:-app}@db:5432/app
+      # Ключ підпису cookie сесії; порожньо — згенерований ключ у базі
+      SESSION_SECRET: ${SESSION_SECRET:-}
       SITE_NAME: ${SITE_NAME:-Dev Notes}
       # Публічна адреса сайту. Якщо порожня, береться з заголовків запиту.
       BASE_URL: ${BASE_URL:-}

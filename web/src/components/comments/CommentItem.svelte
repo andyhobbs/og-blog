@@ -1,9 +1,18 @@
 <script>
+  import { cubicOut } from 'svelte/easing';
+  import { fade, slide } from 'svelte/transition';
   import { plural, timeAgo } from '../../lib/api.js';
   import CommentForm from './CommentForm.svelte';
   import CommentItem from './CommentItem.svelte';
 
   let { comment, postId, maxDepth, onAdded } = $props();
+
+  // Розгортання гілки: висота плавно росте, відповіді проявляються; prefers-reduced-motion — без анімації
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function reveal(node) {
+    const s = slide(node, { duration: reduced ? 0 : 280, easing: cubicOut });
+    return { ...s, css: (t, u) => `${s.css(t, u)};opacity: ${t};transform: translateY(${-6 * u}px);` };
+  }
 
   let replying = $state(false);
   let collapsed = $state(false);
@@ -46,6 +55,7 @@
       <button
         type="button"
         class="group mt-2 flex w-full flex-1 justify-center"
+        transition:fade={{ duration: reduced ? 0 : 200 }}
         onclick={() => (collapsed = true)}
         aria-label="Згорнути відповіді"
         title="Згорнути відповіді"
@@ -85,7 +95,7 @@
     {/if}
 
     {#if comment.replies.length && !collapsed}
-      <div class="mt-4 space-y-5">
+      <div class="space-y-5 pt-4" transition:reveal>
         {#each comment.replies as reply (reply.id)}
           <CommentItem comment={reply} {postId} {maxDepth} {onAdded} />
         {/each}

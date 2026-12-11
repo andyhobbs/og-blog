@@ -1,17 +1,15 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { asAdmin } from '../helpers/auth.js';
 import { validPost } from '../helpers/fixtures.js';
 
 const app = createApp();
+const admin = await asAdmin(app);
 let post;
 
 beforeAll(async () => {
-  post = (
-    await request(app)
-      .post('/api/posts')
-      .send(validPost({ title: 'Лапки "та" <теги>' }))
-  ).body.data.post;
+  post = (await admin.post('/api/posts').send(validPost({ title: 'Лапки "та" <теги>' }))).body.data.post;
 });
 
 describe('GET /posts/:id (сторінка для ботів і людей)', () => {
@@ -56,13 +54,15 @@ describe('інші сторінки', () => {
     const res = await request(app).get('/');
     expect(res.status).toBe(200);
     expect(res.text).toMatch(/og:image" content="http:\/\/127\.0\.0\.1:\d+\/og\/site\.png\?v=/);
+    expect(res.text).not.toContain('noindex');
   });
 
-  it('маршрути SPA віддають index.html', async () => {
-    for (const path of ['/posts/new', '/preview', '/posts/1/edit']) {
+  it('маршрути SPA віддають index.html, службові — з noindex', async () => {
+    for (const path of ['/posts/new', '/preview', '/posts/1/edit', '/login']) {
       const res = await request(app).get(path);
       expect(res.status, path).toBe(200);
       expect(res.text).toContain('<div id="app">');
+      expect(res.text, path).toContain('<meta name="robots" content="noindex">');
     }
   });
 

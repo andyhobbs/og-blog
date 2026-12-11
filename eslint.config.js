@@ -10,7 +10,7 @@ export default [
   prettier,
   ...svelte.configs.prettier,
   {
-    files: ['server.js', 'api/**/*.js', 'src/**/*.js', 'tests/**/*.js', '*.config.js'],
+    files: ['server.js', 'api/**/*.js', 'scripts/**/*.js', 'src/**/*.js', 'tests/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
   {

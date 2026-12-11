@@ -1,9 +1,10 @@
-import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { asAdmin } from '../helpers/auth.js';
 import { pngHeader } from '../helpers/fixtures.js';
 
 const app = createApp();
+const admin = await asAdmin(app);
 
 const html = `<!doctype html><html><head>
   <title>Fallback</title>
@@ -31,7 +32,7 @@ describe('GET /api/preview', () => {
   it('повертає звіт про OG-теги сторінки', async () => {
     const fetchMock = mockExternalSite();
 
-    const res = await request(app).get('/api/preview').query({ url: 'https://example.com/page' });
+    const res = await admin.get('/api/preview').query({ url: 'https://example.com/page' });
 
     expect(res.status).toBe(200);
     const { report } = res.body.data;
@@ -48,7 +49,7 @@ describe('GET /api/preview', () => {
   });
 
   it('вимагає параметр url', async () => {
-    const res = await request(app).get('/api/preview');
+    const res = await admin.get('/api/preview');
     expect(res.status).toBe(422);
     expect(res.body.details).toHaveProperty('url');
   });
@@ -58,7 +59,7 @@ describe('GET /api/preview', () => {
       Object.assign(new Error('fetch failed'), { cause: { code: 'ENOTFOUND' } }),
     );
 
-    const res = await request(app).get('/api/preview').query({ url: 'https://nope.invalid' });
+    const res = await admin.get('/api/preview').query({ url: 'https://nope.invalid' });
 
     expect(res.status).toBe(502);
     expect(res.body).toMatchObject({ status: 'error', code: 'PREVIEW_FETCH_FAILED' });

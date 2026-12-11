@@ -2,24 +2,33 @@
   import { flushSync } from 'svelte';
   import { route } from './lib/router.svelte.js';
   import { SITE_NAME } from './lib/api.js';
+  import { auth, isAdmin, logout } from './lib/auth.svelte.js';
+  import { navigate } from './lib/router.svelte.js';
   import Home from './pages/Home.svelte';
   import Post from './pages/Post.svelte';
   import PostForm from './pages/PostForm.svelte';
   import Preview from './pages/Preview.svelte';
   import NotFound from './pages/NotFound.svelte';
+  import Login from './pages/Login.svelte';
+  import Spinner from './components/Spinner.svelte';
 
+  // admin: сторінка лише для адміністратора; гостю вона виглядає як неіснуюча (404)
   const routes = [
     [/^\/$/, Home],
-    [/^\/posts\/new\/?$/, PostForm],
-    [/^\/posts\/(\d+)\/edit\/?$/, PostForm],
+    [/^\/posts\/new\/?$/, PostForm, { admin: true }],
+    [/^\/posts\/(\d+)\/edit\/?$/, PostForm, { admin: true }],
     [/^\/posts\/(\d+)\/?$/, Post],
-    [/^\/preview\/?$/, Preview], // службова сторінка: немає в меню, доступна лише за адресою
+    [/^\/preview\/?$/, Preview, { admin: true }],
+    [/^\/login\/?$/, Login], // немає посилань на сайті, доступна лише за адресою
   ];
 
   const current = $derived.by(() => {
-    for (const [re, component] of routes) {
+    for (const [re, component, { admin = false } = {}] of routes) {
       const m = route.path.match(re);
-      if (m) return { component, id: m[1] ? Number(m[1]) : undefined };
+      if (!m) continue;
+      if (admin && !auth.ready) return { component: Spinner };
+      if (admin && !isAdmin()) return { component: NotFound };
+      return { component, id: m[1] ? Number(m[1]) : undefined };
     }
     return { component: NotFound };
   });
@@ -61,11 +70,22 @@
     });
   }
 
-  const nav = [
-    { href: '/', label: 'Пости', active: (p) => p === '/' || /^\/posts\/\d+/.test(p) },
-    { href: '/posts/new', label: 'Новий пост', active: (p) => p === '/posts/new' },
-  ];
+  // Меню лише для тих, хто увійшов (пункти керування — для ролі admin); гості бачать тільки лого і перемикач теми
+  const nav = $derived(
+    isAdmin()
+      ? [
+          { href: '/posts/new', label: 'Новий пост', active: (p) => p === '/posts/new' },
+          { href: '/preview', label: "Прев'ю", active: (p) => p === '/preview' },
+        ]
+      : [],
+  );
   let menuOpen = $state(false);
+
+  async function signOut() {
+    menuOpen = false;
+    await logout();
+    if (current.component === PostForm || current.component === Preview) navigate('/', { replace: true });
+  }
 </script>
 
 <!-- Липкий футер: колонка на всю висоту екрана, main забирає вільне місце -->
@@ -99,38 +119,47 @@
             </span>
           {/key}
         </button>
-        <button
-          type="button"
-          onclick={() => (menuOpen = !menuOpen)}
-          class="md:hidden text-body hover:bg-neutral-secondary-medium focus:outline-none focus:ring-4 focus:ring-neutral-tertiary rounded-base p-2.5"
-          aria-label="Меню"
-          aria-expanded={menuOpen}
-        >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M5 7h14M5 12h14M5 17h14" />
-          </svg>
-        </button>
+        {#if auth.user}<button
+            type="button"
+            onclick={() => (menuOpen = !menuOpen)}
+            class="md:hidden text-body hover:bg-neutral-secondary-medium focus:outline-none focus:ring-4 focus:ring-neutral-tertiary rounded-base p-2.5"
+            aria-label="Меню"
+            aria-expanded={menuOpen}
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24">
+              <path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M5 7h14M5 12h14M5 17h14" />
+            </svg>
+          </button>{/if}
       </div>
-      <div class="{menuOpen ? '' : 'hidden'} w-full md:block md:w-auto md:order-1">
-        <ul
-          class="font-medium flex flex-col p-4 md:p-0 mt-4 md:mt-0 border border-default rounded-base bg-neutral-secondary-soft md:flex-row md:gap-8 md:border-0 md:bg-transparent"
-        >
-          {#each nav as item (item.href)}
+      {#if auth.user}<div class="{menuOpen ? '' : 'hidden'} w-full md:block md:w-auto md:order-1">
+          <ul
+            class="font-medium flex flex-col p-4 md:p-0 mt-4 md:mt-0 border border-default rounded-base bg-neutral-secondary-soft md:flex-row md:gap-8 md:border-0 md:bg-transparent"
+          >
+            {#each nav as item (item.href)}
+              <li>
+                <a
+                  href={item.href}
+                  onclick={() => (menuOpen = false)}
+                  class="block py-2 px-3 rounded-sm md:p-0 {item.active(route.path)
+                    ? 'text-fg-brand'
+                    : 'text-heading hover:text-fg-brand'}"
+                  aria-current={item.active(route.path) ? 'page' : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            {/each}
             <li>
-              <a
-                href={item.href}
-                onclick={() => (menuOpen = false)}
-                class="block py-2 px-3 rounded-sm md:p-0 {item.active(route.path)
-                  ? 'text-fg-brand'
-                  : 'text-heading hover:text-fg-brand'}"
-                aria-current={item.active(route.path) ? 'page' : undefined}
+              <button
+                type="button"
+                onclick={signOut}
+                class="block w-full text-left py-2 px-3 rounded-sm md:p-0 text-heading hover:text-fg-brand"
               >
-                {item.label}
-              </a>
+                Вийти
+              </button>
             </li>
-          {/each}
-        </ul>
-      </div>
+          </ul>
+        </div>{/if}
     </div>
   </nav>
 

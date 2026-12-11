@@ -18,11 +18,11 @@ const schema = z
       .transform((v) => v.replace(/\/$/, '')),
     SITE_NAME: z.string().trim().min(1).default('Dev Notes'),
     SITE_TAGLINE: z.string().trim().default('Нотатки про бекенд, DevOps і фронтенд: практика, граблі, цифри'),
-    // PostgreSQL (Neon на Vercel підставляє його сам). Порожньо — вбудований PGlite у DATA_DIR/pgdata (лише розробка)
+    // PostgreSQL (Neon на Vercel підставляє його сам, compose — свій контейнер). Порожньо — лише в тестах (PGlite у пам'яті)
     DATABASE_URL: z
       .union([z.literal(''), z.url({ protocol: /^postgres(ql)?$/, error: 'Очікується postgres://…' })])
       .default(''),
-    // Файли PGlite (без DATABASE_URL) і завантажені обкладинки старих версій (DATA_DIR/uploads — імпортуються в базу).
+    // Дані старих версій: posts.json і обкладинки з DATA_DIR/uploads імпортуються в базу при старті.
     // На Vercel (VERCEL=1) диск проєкту лише для читання — тимчасовий /tmp
     DATA_DIR: z.string().default(process.env.VERCEL ? '/tmp/og-blog' : path.join(ROOT, 'data')),
     DIST_DIR: z.string().default(path.join(ROOT, 'dist')),
@@ -31,10 +31,12 @@ const schema = z
     ENABLE_PREVIEW: boolean.default(true),
     // Демо-пости при першому запуску з порожньою базою
     SEED_DEMO: boolean.default(true),
+    // Ключ підпису cookie сесії. Порожньо — випадковий ключ, згенерований один раз і збережений у базі
+    SESSION_SECRET: z.union([z.literal(''), z.string().min(32, 'Щонайменше 32 символи')]).default(''),
   })
-  .refine((e) => e.NODE_ENV !== 'production' || e.DATABASE_URL, {
+  .refine((e) => e.NODE_ENV === 'test' || e.DATABASE_URL, {
     path: ['DATABASE_URL'],
-    message: "У production обов'язковий (PGlite — лише для розробки й тестів)",
+    message: "Обов'язковий (без нього працюють лише тести — PGlite у пам'яті)",
   });
 
 const parsed = schema.safeParse(process.env);

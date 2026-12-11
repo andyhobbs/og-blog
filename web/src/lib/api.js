@@ -8,9 +8,14 @@ export class ApiError extends Error {
   }
 }
 
+let unauthorizedHandler = () => {};
+/** Викликається, коли сервер відповів 401 UNAUTHORIZED (сесія закінчилася) */
+export const onUnauthorized = (fn) => (unauthorizedHandler = fn);
+
 async function parse(res) {
   const json = await res.json().catch(() => null);
   if (!res.ok || json?.status !== 'success') {
+    if (json?.code === 'UNAUTHORIZED') unauthorizedHandler();
     const fallback = res.status === 413 ? 'Файл завеликий' : `HTTP ${res.status}`;
     throw new ApiError(json?.message || fallback, res.status, json?.code, json?.details);
   }
@@ -25,6 +30,9 @@ const request = (method, url, body) =>
   }).then(parse);
 
 export const api = {
+  me: () => request('GET', '/api/auth/me').then((d) => d.user),
+  login: (username, password) => request('POST', '/api/auth/login', { username, password }).then((d) => d.user),
+  logout: () => request('POST', '/api/auth/logout'),
   stats: () => request('GET', '/api/stats').then((d) => d.stats),
   async posts(params = {}) {
     const { posts, pagination } = await request('GET', `/api/posts?${new URLSearchParams(params)}`);

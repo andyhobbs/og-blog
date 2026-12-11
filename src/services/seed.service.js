@@ -4,6 +4,7 @@ import path from 'node:path';
 import { env } from '../config/env.js';
 import * as Post from '../models/post.model.js';
 import { seedPosts } from '../models/post.seed.js';
+import { countUsers, createUser } from './user.service.js';
 
 /** @returns {Promise<{ source: 'none' | 'legacy' | 'demo', count: number }>} */
 export async function seedDatabase() {
@@ -21,4 +22,16 @@ export async function seedDatabase() {
     return { source: 'demo', count: posts.length };
   }
   return { source: 'none', count: 0 };
+}
+
+/**
+ * Користувачі при старті сервера. У розробці (NODE_ENV=development) порожня база отримує admin / admin.
+ * В інших режимах користувачів створюють лише через scripts/users.js.
+ * @returns {Promise<'created' | 'exists' | 'missing'>}
+ */
+export async function seedUsers() {
+  if ((await countUsers()) > 0) return 'exists';
+  if (env.NODE_ENV !== 'development') return 'missing';
+  await createUser({ username: 'admin', password: 'admin123', role: 'admin' });
+  return 'created';
 }

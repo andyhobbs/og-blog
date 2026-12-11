@@ -15,6 +15,7 @@ process.env.SEED_DEMO = 'false';
 process.env.SITE_NAME = 'Test Notes';
 process.env.BASE_URL = '';
 process.env.ENABLE_PREVIEW = 'true';
+process.env.SESSION_SECRET = '';
 
 afterAll(async () => {
   const { closeDatabase } = await import('../src/config/database.js');

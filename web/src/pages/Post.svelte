@@ -1,5 +1,6 @@
 <script>
   import { api, formatDate, plural, readingTime, setTitle } from '../lib/api.js';
+  import { isAdmin } from '../lib/auth.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
   import { ui } from '../lib/ui.js';
   import Spinner from '../components/Spinner.svelte';
@@ -100,14 +101,16 @@
           </svg>
           {copied ? 'Скопійовано' : 'Посилання'}
         </button>
-        <a href={`/posts/${post.id}/edit`} class="{ui.btnSecondary} !px-3 !py-2">Редагувати</a>
-        <button
-          type="button"
-          onclick={() => (confirmDelete = true)}
-          class="{ui.btnSecondary} !px-3 !py-2 hover:!text-fg-danger"
-        >
-          Видалити
-        </button>
+        {#if isAdmin()}
+          <a href={`/posts/${post.id}/edit`} class="{ui.btnSecondary} !px-3 !py-2">Редагувати</a>
+          <button
+            type="button"
+            onclick={() => (confirmDelete = true)}
+            class="{ui.btnSecondary} !px-3 !py-2 hover:!text-fg-danger"
+          >
+            Видалити
+          </button>
+        {/if}
       </div>
     </div>
 

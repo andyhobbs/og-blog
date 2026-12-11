@@ -1,10 +1,11 @@
 # Режим розробки: код монтується з диска, фронтенд перезбирається (vite build --watch),
-# база — PGlite (Postgres у WASM) у data/pgdata, окремий сервер БД не потрібен,
-# сервер перезапускається при змінах (nodemon).
+# сервер перезапускається при змінах (nodemon), база — PostgreSQL 17 у сусідньому контейнері (як у production).
 #   docker compose -f compose.dev.yml up
-# Тести й лінтер у тому ж оточенні:
-#   docker compose -f compose.dev.yml run --rm dev npm test
-#   docker compose -f compose.dev.yml run --rm dev npm run lint
+# Тести й лінтер у тому ж оточенні (тестам база не потрібна — у них PGlite у пам'яті):
+#   docker compose -f compose.dev.yml run --rm --no-deps dev npm test
+#   docker compose -f compose.dev.yml run --rm --no-deps dev npm run lint
+# Користувачі (можна при запущеному сервері):
+#   docker compose -f compose.dev.yml exec dev npm run users -- list
 services:
   dev:
     image: node:22-slim
@@ -12,8 +13,29 @@ services:
     user: '${UID:-1000}:${GID:-1000}'
     environment:
       NODE_ENV: development
+      DATABASE_URL: postgres://app:app@db:5432/app
       DATA_DIR: /app/data
       HOME: /tmp
     volumes: ['.:/app']
     ports: ['8000:8000']
+    depends_on:
+      db: { condition: service_healthy }
     command: sh -c "npm install --no-audit --no-fund && npm run dev"
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    # для DataGrip / psql з хоста: postgres://app:app@localhost:5433/app
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['pgdata-dev:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'app', '-d', 'app']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata-dev:

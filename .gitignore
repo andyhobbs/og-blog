@@ -4,3 +4,4 @@ dist/
 data/
 .vercel
 public/
+.env*

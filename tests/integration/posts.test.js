@@ -1,12 +1,14 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { asAdmin } from '../helpers/auth.js';
 import { exec } from '../../src/config/database.js';
 import { insertMany } from '../../src/models/post.model.js';
 import { validPost } from '../helpers/fixtures.js';
 
 const app = createApp();
-const create = (overrides) => request(app).post('/api/posts').send(validPost(overrides));
+const admin = await asAdmin(app);
+const create = (overrides) => admin.post('/api/posts').send(validPost(overrides));
 
 beforeEach(async () => {
   await exec('TRUNCATE posts RESTART IDENTITY CASCADE');
@@ -29,14 +31,12 @@ describe('POST /api/posts', () => {
   });
 
   it('повертає 422 з деталями полів при некоректних даних', async () => {
-    const res = await request(app)
-      .post('/api/posts')
-      .send({
-        title: '',
-        excerpt: 'x'.repeat(301),
-        tags: ['a', 'b', 'c', 'd', 'e', 'f'],
-        cover: 'javascript:alert(1)',
-      });
+    const res = await admin.post('/api/posts').send({
+      title: '',
+      excerpt: 'x'.repeat(301),
+      tags: ['a', 'b', 'c', 'd', 'e', 'f'],
+      cover: 'javascript:alert(1)',
+    });
 
     expect(res.status).toBe(422);
     expect(res.body).toMatchObject({ status: 'error', code: 'VALIDATION_ERROR' });
@@ -44,13 +44,13 @@ describe('POST /api/posts', () => {
   });
 
   it('вимагає заголовок, якщо поля немає зовсім', async () => {
-    const res = await request(app).post('/api/posts').send({});
+    const res = await admin.post('/api/posts').send({});
     expect(res.status).toBe(422);
     expect(res.body.details.title).toBe("Заголовок обов'язковий");
   });
 
   it('повертає 400 INVALID_JSON для зламаного JSON', async () => {
-    const res = await request(app).post('/api/posts').set('Content-Type', 'application/json').send('{bad');
+    const res = await admin.post('/api/posts').set('Content-Type', 'application/json').send('{bad');
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ status: 'error', message: expect.any(String), code: 'INVALID_JSON' });
   });
@@ -123,14 +123,14 @@ describe('GET /api/posts/:id', () => {
 describe('PUT /api/posts/:id', () => {
   it("замінює пост повністю: відсутні необов'язкові поля стають порожніми", async () => {
     await create();
-    const res = await request(app).put('/api/posts/1').send({ title: 'Новий заголовок' });
+    const res = await admin.put('/api/posts/1').send({ title: 'Новий заголовок' });
 
     expect(res.status).toBe(200);
     expect(res.body.data.post).toMatchObject({ title: 'Новий заголовок', excerpt: '', author: '', tags: [] });
   });
 
   it('повертає 404 для неіснуючого поста', async () => {
-    const res = await request(app).put('/api/posts/999').send(validPost());
+    const res = await admin.put('/api/posts/999').send(validPost());
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('POST_NOT_FOUND');
   });
@@ -141,7 +141,7 @@ describe('PATCH /api/posts/:id', () => {
     const created = (await create()).body.data.post;
     await new Promise((r) => setTimeout(r, 5));
 
-    const res = await request(app).patch('/api/posts/1').send({ title: 'Змінений' });
+    const res = await admin.patch('/api/posts/1').send({ title: 'Змінений' });
 
     expect(res.status).toBe(200);
     expect(res.body.data.post).toMatchObject({ title: 'Змінений', excerpt: created.excerpt, author: created.author });
@@ -150,7 +150,7 @@ describe('PATCH /api/posts/:id', () => {
 
   it('відхиляє порожній запит', async () => {
     await create();
-    const res = await request(app).patch('/api/posts/1').send({});
+    const res = await admin.patch('/api/posts/1').send({});
     expect(res.status).toBe(422);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
@@ -160,7 +160,7 @@ describe('DELETE /api/posts/:id', () => {
   it('видаляє пост', async () => {
     await create();
 
-    const res = await request(app).delete('/api/posts/1');
+    const res = await admin.delete('/api/posts/1');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'success', data: null });
 
@@ -168,7 +168,7 @@ describe('DELETE /api/posts/:id', () => {
   });
 
   it('повертає 404 для неіснуючого поста', async () => {
-    const res = await request(app).delete('/api/posts/999');
+    const res = await admin.delete('/api/posts/999');
     expect(res.status).toBe(404);
   });
 });
